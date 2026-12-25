@@ -81,6 +81,14 @@ public sealed class MinerClasses
         broken=true;
         Close(false);
     }
+    string lastScreen,lastRoster;
+    bool rendered;
+    static bool IsLobby(object screen)
+    {
+        for(Type t=screen==null ? null : screen.GetType();t!=null;t=t.BaseType)
+            if(t.Name=="LobbyScreen")return true;
+        return false;
+    }
     void UpdatePicker(object game)
     {
         if(broken) return;
@@ -88,11 +96,12 @@ public sealed class MinerClasses
         var screens=Fields.Get<IList>(manager,"_screens");
         object top=screens.Count==0 ? null : screens[screens.Count-1];
         string name=top==null ? "" : top.GetType().Name;
+        if(lastScreen!=name){Host.Log("Screen "+name+" lobby="+IsLobby(top));lastScreen=name;lastRoster=null;}
         paused=name=="PauseScreen";
         menu=name!="MyGameScreen";
         banner=false;
         if(picker!=null && top!=picker) { Close(false); return; }
-        if(picker==null && name!="LobbyScreen") { approved=0; return; }
+        if(picker==null && !IsLobby(top)) { approved=0; return; }
         if(picker==null) lobby=top;
         input=Fields.Get<object>(manager,"_input");
         var connected=Fields.Get<bool[]>(input,"Connected_Pads");
@@ -107,6 +116,8 @@ public sealed class MinerClasses
             if(split[i]) mask|=16<<i;
             all &= connected[i] && ready[i];
         }
+        string state="Roster "+mask+" ready="+String.Join(",",ready)+" connected="+String.Join(",",connected)+" all="+all;
+        if(lastRoster!=state){Host.Log(state);lastRoster=state;}
         armory=object.Equals(AppDomain.CurrentDomain.GetData("MW.Armory"),true);
         if(picker==null)
         {
@@ -152,12 +163,13 @@ public sealed class MinerClasses
             if(art==null) art=new PickerArt(batch.GetValue(null),font.GetValue(null));
             var a=art;
             a.Begin();
+            if(!rendered){rendered=true;Host.Log("Class UI drawing");}
             try
             {
                 if(picker==null)
                 {
                     a.Box(420,116,440,28,0);
-                    a.Label(armory?"CLASS PACK   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
+                    a.Label(armory?"CLASS PACK 2   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
                     return;
                 }
                 a.Box(0,0,1280,720,0);
