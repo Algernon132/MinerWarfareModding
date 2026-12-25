@@ -39,13 +39,21 @@ class Launch
         try
         {
             Directory.CreateDirectory(dir);
+            int mode=0;
+            if(!verify){
+                Display.Log("=== Legacy Class Pack 2 launcher ===");
+                mode=Display.Choose();
+                if(mode<0)return 0;
+            }
             Extract(dir);
             if(verify){Console.WriteLine(dir);return 0;}
             var start=new ProcessStartInfo(Path.Combine(dir,"Miner Warfare.exe"));
             start.WorkingDirectory=dir;
             start.UseShellExecute=false;
+            start.EnvironmentVariables["MW_LEGACY_DISPLAY"]=mode.ToString();
+            Display.Log("Extraction complete. Starting game");
             using(var game=Process.Start(start)){
-                game.WaitForExit();
+                game.WaitForExit(); Display.Log("Exit code "+game.ExitCode);
                 if(game.ExitCode!=0)throw new Exception("Game exited with code "+game.ExitCode+". Check XNA Framework 4.0 and .NET Framework 4.x.");
             }
             return 0;
