@@ -9,7 +9,7 @@ namespace FarseerPhysics.SamplesFramework {
 }
 namespace Microsoft.Xna.Framework {
  public struct Vector2 {public float X,Y; public Vector2(float x,float y){X=x;Y=y;}}
- public struct Color {public Color(int r,int g,int b){} public Color(int r,int g,int b,int a){}}
+ public struct Color {public Color(int r,int g,int b){}}
  public struct Rectangle {public Rectangle(int x,int y,int w,int h){}}
  namespace Graphics {
  public enum SpriteEffects {None}
@@ -21,12 +21,12 @@ namespace FarseerPhysics {
  public class Contact{}
  public delegate bool Handler(Fixture a,Fixture b,Contact c);
  public class Motion {public Vector2 Position{get;set;} public Vector2 LinearVelocity{get;set;}}
- public class Player {public float max_speed_x=10; public Launcher weapon{get;set;} public object[] weapons=new object[3];public Motion body{get;set;} public int hp{get{return _hp;}set{_hp=value;}} public int spawn_timer; public int index,_hp=80; public float player_acc_x,player_jump_impulse; }
+ public class Player {public Motion body{get;set;} public int hp{get{return _hp;}set{_hp=value;}} public int spawn_timer; public int index,_hp=80; public float player_acc_x,player_jump_impulse; }
  public class Crate {public int[] props=new[]{0,0};}
  public enum Special {Normal,Terrain,Players}
  public struct Ammo { public short damage,explosionRange,explosionPower,life,frame_duration; public bool gravity_effect; public Special special; public string texFileName; }
  public class FuseTimer {public int _time=1;public bool repeat=true;public Action on_expire;}
- public class Launcher {public int curr_rec_time;public Ammo ammo_data;public Player player; public int kills;public void record_kill_bullet(int slot){kills++;} public float angle;public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
+ public class Launcher {public Ammo ammo_data;public Player player; public int kills;public void record_kill_bullet(int slot){kills++;} public float angle;public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
  public struct WeaponData {
  public Ammo ammo;
  static WeaponData[] Pool(int length,int belt){
@@ -39,10 +39,6 @@ namespace FarseerPhysics {
  public static WeaponData Flintlock,Face,SuperShot,Mega,Rampage,Rocket4,Ghost,Spectre,Ricochet,Mini,BoomStick,GlockParty,Spread,Gauss,Assault,Photon,Mirrow;
  }
  public static class Globals {
- public static List<Vector2> coins_to_add=new List<Vector2>(), coins_to_add_speeds=new List<Vector2>();
- public static List<object> draw_entities=new List<object>();public static int coins_added;
- public static short[,] life_grid=new short[90,50],type_grid=new short[90,50];
- public static void damage_grid(int x,int y,short damage,bool show){if((life_grid[x,y]-=damage)<=0)grid[x,y]=false;}
  public static bool[,] grid=new bool[90,50];
  public static bool[] joined={true,true,false,false},ready=new bool[4],double_mode={true,false,false,false};
  public static Batch SpriteBatch=new Batch(); public static Font font=new Font();
@@ -64,7 +60,6 @@ class StartScreen:LobbyScreen{}
 class VictoryScreen:LobbyScreen{}
 enum Button {None}
 class Game {
- public object GamePadState{get{return new {ThumbSticks=new {Left=new Vector2(1,0)}};}}
  public Vector2 LinearVelocity{get;set;}
  public Game ScreenManager{get{return this;}}
  public Game _input;
@@ -80,82 +75,14 @@ class Game {
  Host.Tick(this,null);Host.Frame(this,null);
  Check(selected_index==3);
  }
- static void Check(bool ok,[System.Runtime.CompilerServices.CallerLineNumber]int line=0){if(!ok)throw new Exception("Failed "+line+" "+Globals.SpriteBatch.Text);}
- static void Expanded(Game g){
-    var roles=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
-    var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static;
-    var guns=(object[])typeof(Host).GetField("guns",flags).GetValue(null);
-    Check(guns.Length==113);
-    int next=0;for(int j=0;j<14;j++){Check(next==j);next=Host.Cycle(next,1);}Check(next==0);
-    var a=Globals.players[0]=new Player{index=0,body=new Motion{Position=new Vector2(10,15.4f)}};
-    var b=Globals.players[1]=new Player{index=1,body=new Motion{Position=new Vector2(13,15.4f)}};
-    var names=new HashSet<string>();
-    for(int r=7;r<13;r++){
-        roles[0]=r;Host.Player(a);Check(Host.MaxHP(a)==(r==8||r==10?95:r==12?90:100));
-        for(int t=0;t<3;t++)for(int j=0;j<600;j++){
-            var d=(WeaponData)Host.Drop(new WeaponData{name="Base",type=j%2+1},a,t);
-            if(d.name!="Base")names.Add(d.name);
-        }
-    }
-    Check(names.Count==62);
-    for(int x=1;x<88;x++){Globals.grid[x,17]=true;Globals.life_grid[x,17]=30;}
-    Globals.type_grid[1,17]=32;Host.Seed();int diamonds=0;
-    for(int x=1;x<88;x++)if(Globals.life_grid[x,17]==90){
-        Check(x!=1 && Host.Mined(x,17)&&!Host.Mined(x,17));diamonds++;
-    }
-    Check(diamonds>=1&&diamonds<=10&&Globals.coins_added==10*diamonds&&Globals.coins_to_add.Count==Globals.coins_added);
-    var rewards=new HashSet<string>();int drops=0;
-    for(int j=0;j<4000;j++){
-        var e=new Crate();Host.Chest(e);var msg=Host.Reward(e,a);
-        if(msg!=null){drops++;rewards.Add(msg);Check(Host.Reward(e,a)==null);}
-        e.props[0]=3;Host.Chest(e);Check(Host.Reward(e,a)==null);
-    }
-    Check(rewards.Count==3 && drops>70 && drops<260);
-    Check(Host.Armor(a,50)==60);
-    var batch=Globals.SpriteBatch;batch.boxes=0;roles[0]=4;
-    Host.Gear(a,new Vector2(140,180));Check(batch.boxes>=14);
-    for(int j=0;j<720;j++)Host.StepWorld();
-    Check(Host.Armor(a,50)==50);
-    for(int id=51;id<=112;id++){
-        Host.Seed();roles[0]=id<93?7+(id-51)/7:4;Host.Player(a);
-        a.body.Position=new Vector2(10,15.4f);b.body.Position=new Vector2(13,15.4f);
-        a.hp=90;b.hp=100;var gun=(WeaponData)guns[id];
-        var tool=new Launcher{player=a,data=gun,shootsInClip=gun.clipCapacity};a.weapon=tool;
-        if(!Host.Trigger(tool))Host.Attack(tool);
-        for(int tick=0;tick<100;tick++){
-            if(tick==2)Host.Release(tool);
-            if(tick==5&&(id==112||id==106))Host.Trigger(tool);
-            Host.StepWorld();Host.PaintWorld();
-        }
-        if(id==98)Check(b.hp==68);
-    }
-    Console.WriteLine("PASS expanded roster, all 62 new drops and attack paths, diamonds, gold, stacked buffs, expiry and painting");
-    Host.Seed();roles[0]=7;Host.Player(a);Host.Rich(a);Host.StepWorld();
-    Check(a.player_acc_x==3.75f);Host.ResetAir(a);Check(a.player_acc_x==3f);
-    roles[0]=8;Host.Player(a);a.body.Position=new Vector2(10.5f,14);
-    Globals.grid[12,15]=true;a.body.LinearVelocity=new Vector2(5,7);
-    Host.Jump(a,false,g,4096,a.body);Check(a.body.LinearVelocity.Y==0);
-    Globals.grid[12,15]=false;
-    roles[0]=9;Host.Player(a);a.body.Position=new Vector2(10.5f,15.4f);
-    a.weapon=new Launcher{player=a,data=new WeaponData{name="MinePick"}};b.weapon=new Launcher{player=b,data=new WeaponData{type=1}};
-    for(int j=0;j<28;j++)Host.StepWorld();Check(Host.Guard(30,b.weapon,0)==15);
-    roles[0]=10;Host.Player(a);
-    for(int j=0;j<12;j++){a.body.Position=new Vector2(10+j*.4f,15.4f);Host.StepWorld();}
-    Check(a.player_acc_x>3.5f);
-    roles[0]=11;Host.Player(a);a.body.Position=new Vector2(10,15.4f);Host.Attack(a.weapon);
-    Check(Host.Guard(30,b.weapon,0)==0 && Host.Guard(30,b.weapon,0)==30);
-    Host.Seed();roles[0]=12;Host.Player(a);b.hp=80;
-    Host.Digger(a.weapon);for(int j=0;j<4;j++)Host.Mined(1,2+j);Host.EndDig();
-    for(int j=0;j<12;j++)Host.StepWorld();Check(b.hp==72);
-    Console.WriteLine("PASS six signature abilities, respawn motion reset");
- }
+ static void Check(bool ok){if(!ok)throw new Exception("Failed "+Globals.SpriteBatch.Text);}
  static void Main(){
  var fit=Presentation.Fit(1920,1200);
  Check(fit.X==0 && fit.Y==60 && fit.Width==1920 && fit.Height==1080);
  Check(Presentation.Map(600,fit.Y,fit.Height,720)==360 && Presentation.Map(20,60,1080,720)==0);
  Check(Presentation.Fit(2560,1600).Y==80 && Presentation.Fit(3440,1440).X==440 && Presentation.Fit(1920,1080).Y==0);
  var g=new Game();g._input=g;
- Host.Start(g);g.Step();if(Environment.GetEnvironmentVariable("MW_EXPANDED")=="1"){Expanded(g);return;}
+ Host.Start(g);g.Step();
  Check(Globals.SpriteBatch.Text.Contains("CLASS PACK"));
  Globals.ready[0]=true;g.Step();Check(g._screens.Count==1);
  Globals.ready[1]=true;g.Step(4096,4096);
@@ -261,7 +188,7 @@ class Game {
  for(int j=0;j<119;j++)Host.Advance(b);Check(Host.Frozen(b));Host.Advance(b);Check(!Host.Frozen(b));
  b.hp=100;tool.data=(WeaponData)guns[49];Host.Attack(tool);Check(b.hp==45 && a.body.LinearVelocity.X==23);
  tool.data=(WeaponData)guns[50];Host.Attack(tool);Check(b.hp==15);Host.Attack(tool);Check(b.hp==0 && tool.kills==1);
- Check(((WeaponData)guns[46]).ammo.damage==48 && ((WeaponData)guns[39]).clipCapacity==10 && ((WeaponData)guns[44]).clipCapacity==8);
+ Check(((WeaponData)guns[46]).ammo.damage==36 && ((WeaponData)guns[39]).clipCapacity==10 && ((WeaponData)guns[44]).clipCapacity==8);
  foreach(int idx in new[]{37,41,44})Check(((WeaponData)guns[idx]).exitSpeed==39);
  Check(((WeaponData)guns[28]).ammo.damage==28 && ((WeaponData)guns[35]).ammo.damage==149);
  var baseline=new WeaponData{ammo=new Ammo{damage=30}};

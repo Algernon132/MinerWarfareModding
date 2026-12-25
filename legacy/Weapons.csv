@@ -44,7 +44,7 @@ Wildcard,3,Photon,Prism Waltz,8,180,46,9,52,Eight piercing rays spiral countercl
 Wildcard,3,Rockets,Event Horizon,1,0,46,8,20,A slow rocket accelerates until it bursts.
 Wildcard,3,Photon,Paper Storm,6,32,22,8,39,Six piercing shots zigzag through cover.
 Wildcard,1,Bomb,Black Hole,1,0,32,3,28,Pull nearby miners toward the blast.
-Wildcard,2,Bomb,Jackpot,1,0,32,3,27,Blast for 48 base damage and stun rivals for half a second.
+Wildcard,2,Bomb,Moon Cheese,1,0,32,3,27,Launch nearby miners upward. Base damage is now 36.
 Wildcard,3,Bomb,Time Out,1,0,40,2,30,Freeze nearby opponents for 1.4 seconds.
 General,1-2,Bomb,Taser,0,0,28,4,0,Stun the nearest target in a clear line for two seconds.
 General,2,Flintlock,Spear,0,0,28,16,0,Lunge along your aim and deal 55 damage in reach.
