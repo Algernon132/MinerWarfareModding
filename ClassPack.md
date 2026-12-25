@@ -25,3 +25,7 @@ for %i in (MinerClasses ClassArmory) do "%SystemRoot%\Microsoft.NET\Framework\v4
 ```
 
 The two plugins share slot choices through AppDomain data. ClassArmory wraps the existing Farseer collision delegate and briefly substitutes a boxed WeaponData value during the synchronous pickup. It restores the original catalog entry in a finally block. Avoid combining with other mods that replace the same handler.
+
+## Windows download blocking
+
+If MinerMods.log shows FileLoadException 0x80131515 for the two downloaded mod DLLs, Windows has likely attached Internet-zone metadata. For the two DLLs from this class pack that you trust, open Properties in Explorer, select Unblock under General, and apply. Alternatively, run PowerShell with the exact paths to ClassArmory.dll and MinerClasses.dll and use Unblock-File on those two files. Restart the modded executable. Keep the .NET remote assembly loading restriction enabled globally. Do not unblock DLLs from untrusted sources.
