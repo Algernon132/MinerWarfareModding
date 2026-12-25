@@ -1,0 +1,8 @@
+build/
+*.exe
+*.dll
+*.log
+*.zip
+*.xnb
+Content/
+steam_appid.txt
