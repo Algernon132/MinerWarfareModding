@@ -1,0 +1,25 @@
+# Miner Warfare Legacy • 2012 Class Pack
+
+This branch's legacy directory targets the ModDB MW1.0.5 installer only. It uses the original 2012 game and content, with no Steam, ClickOnce, or external Mods folder. The upstream Steam project on main remains separate.
+
+Launch MinerWarfare-Legacy.exe on Windows with .NET Framework 4.x and the Microsoft XNA Framework 4.0 runtime installed. Each launch extracts a private run directory in %LOCALAPPDATA%\MinerWarfareLegacy, waits for the game to exit and removes that directory after a normal run. Legacy.log stays in the parent folder. Settings or files created in the temporary game directory will not persist. The --extract switch keeps a fresh run directory for troubleshooting without launching the game.
+
+Ready up in the regular lobby. Cycle with A/D or the left stick, confirm with Space or controller A, and return with Esc or B. Pick twice for a split input. Heavy, Scout, Sniper and Cleric use the class pack's pairs of weapons. Gold pickups remain on the original branch. The legacy lobby has no Steam costume picker.
+
+## Rebuild
+
+Work in an empty scratch directory. Use the legacy sources only. Supply your own installer, Python 3, a .NET Framework C# compiler and Mono.Cecil 0.11.5 net40. Do not commit extracted game files.
+
+1. Open the self-extracting installer as a ZIP. Copy the files beneath Application Files/Miner Warfare_1_0_0_2 into payload, preserving the Content hierarchy and removing the .deploy suffix. Skip ClickOnce metadata.
+2. Run these commands with the compiler and Python on PATH and Mono.Cecil.dll beside the sources. Patch.exe only accepts the original game hash and rewrites the scratch copy.
+
+```bat
+csc /target:library /out:LegacyClasses.dll /reference:"payload\Miner Warfare.exe" Classes.cs Host.cs
+csc /out:Patch.exe /reference:LegacyClasses.dll /reference:Mono.Cecil.dll Patch.cs
+Patch.exe payload
+copy LegacyClasses.dll payload\
+python pack.py payload
+csc /platform:x86 /target:winexe /win32icon:payload\Game.ico /resource:game.gz,game.gz /out:MinerWarfare-Legacy.exe Launch.cs
+```
+
+Compile Test.cs separately as Miner Warfare.exe in a test directory with a reference to LegacyClasses.dll and that DLL alongside it. It uses simulated lobby, player, and graphics types. Real XNA rendering, audio and input require testing on Windows.
