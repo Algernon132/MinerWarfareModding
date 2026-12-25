@@ -32,7 +32,7 @@ public static class Host
     }
     public static void Start(object game)
     {
-        Log("Legacy 3 game constructor "+game.GetType().FullName);
+        Log("Legacy 4 game constructor "+game.GetType().FullName);
         AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){Log("Unhandled "+e.ExceptionObject);};
         mod.Start(game);
         picks=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
@@ -65,10 +65,65 @@ public static class Host
                 Gun("Mirrow", "Chapel Bell", 3, 9, 27, 17, 64),
                 Gun("Ricochet", "Cathedral", 14, 14, 49, 14, 45),
                 Gun("Rampage", "Jubilee", 11, 27, 15, 48, 64),
+                Explosive("TNT","Seam Splitter",3,26,42,35,9,6,66,1),
+                Explosive("Shuriken","Throwing Knives",6,65,14,32,3,4,56,5),
+                Explosive("Bomb","Sticky Bomb",1,29,0,155,7,18,30000,5),
+                Explosive("Bomb","Holy Hand Grenade",2,26,45,68,6,14,72,2),
             };
         AppDomain.CurrentDomain.SetData("MW.Armory",true);
-        Log("24 weapons ready");
+        Log("28 weapons ready");
     }
+    static object Explosive(string source,string name,int count,float speed,int cooldown,short damage,short radius,short power,short life,int special)
+    {
+        var gun=Gun(source,name,1,0,cooldown,count,speed);
+        var a=Fields.Get<object>(gun,"ammo");
+        Fields.Set(a,"damage",damage);
+        Fields.Set(a,"explosionRange",radius);
+        Fields.Set(a,"explosionPower",power);
+        Fields.Set(a,"life",life);
+        Fields.Set(a,"special",Enum.ToObject(Fields.Get<object>(a,"special").GetType(),special));
+        if(source=="Shuriken"){
+            Fields.Set(a,"texFileName","ScoutKnife");
+            Fields.Set(a,"frame_duration",(short)0);
+            Fields.Set(a,"gravity_effect",false);
+        }
+        Fields.Set(gun,"ammo",a);
+        return gun;
+    }
+    // Keep a single visible charge in slot 2 until the next press.
+    static readonly System.Collections.Generic.Dictionary<object,object> armed=new System.Collections.Generic.Dictionary<object,object>();
+    public static void Fuse(object weapon,object timer)
+    {
+        if(Fields.Get<string>(Fields.Get<object>(weapon,"data"),"name")!="Sticky Bomb")return;
+        Fields.Set(timer,"_time",int.MaxValue);
+        Fields.Set(timer,"repeat",false);
+        armed[weapon]=timer;
+        Fields.Set(weapon,"shootsInClip",2);
+        Log("Sticky bomb armed");
+    }
+    public static bool Trigger(object weapon)
+    {
+        object timer;
+        if(!armed.TryGetValue(weapon,out timer))return false;
+        armed.Remove(weapon);
+        Fields.Set(timer,"_time",0);
+        Fields.Set(weapon,"shootsInClip",0);
+        Log("Sticky bomb triggered");
+        return true;
+    }
+    public static void Disarm(object weapon)
+    {
+        object timer;
+        if(!armed.TryGetValue(weapon,out timer))return;
+        armed.Remove(weapon);
+        // Keep the game's removal callback, suppress the blast on replacement.
+        var callbacks=Fields.Get<Delegate>(timer,"on_expire");
+        foreach(var f in callbacks.GetInvocationList())
+            if(f.Target==weapon)callbacks=Delegate.Remove(callbacks,f);
+        Fields.Set(timer,"on_expire",callbacks);
+        Fields.Set(timer,"_time",0);
+    }
+    public static object Pad(int slot,object state){return Pads.Read(slot,state);}
     static object Gun(string source,string name,int shots,int spread,int delay,int capacity,float speed)
     {
         object gun=data.GetField(source,BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic).GetValue(null);
@@ -84,7 +139,7 @@ public static class Host
     {
         if(guns==null || tier<0 || tier>2)return stock;
         int slot=Fields.Get<int>(player,"index");
-        int id=Roll(picks[slot],tier,rng.Next(8));
+        int id=Roll(picks[slot],tier,rng.Next(tier==1?12:8));
         if(id<0)return stock;
         var gun=guns[id];
         Log("P"+(slot+1)+" picked up "+Fields.Get<string>(gun,"name"));
@@ -104,10 +159,16 @@ public static class Host
         if(!drawn){drawn=true;Log("First draw");}
         mod.AfterDraw(game,time);
     }
-    public static void Player(object player){mod.PlayerCreated(player);}
+    public static void Player(object player){
+        int index=Fields.Get<int>(player,"index");
+        foreach(var key in new System.Collections.Generic.List<object>(armed.Keys))
+            if(Fields.Get<int>(Fields.Get<object>(key,"player"),"index")==index)armed.Remove(key);
+        mod.PlayerCreated(player);
+    }
 
     public static int Roll(int role,int tier,int roll)
     {
+        if(tier==1 && roll==2)return 24+role;
         return roll<2 ? role*6+tier*2+roll : -1;
     }
     static readonly bool[] used=new bool[8];

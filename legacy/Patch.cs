@@ -35,6 +35,46 @@ class Patch
         using (var module = ModuleDefinition.ReadModule(new MemoryStream(bytes)))
         {
             var game = module.GetType("FarseerPhysics.SamplesFramework.FarseerPhysicsGame");
+            var input=module.GetType("FarseerPhysics.SamplesFramework.InputHelper");
+            var update=input.Methods.Single(m=>m.Name=="Update");
+            var original=(MethodReference)update.Body.Instructions.First(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="GetState").Operand;
+            var wrapper=new MethodDefinition("ReadController",MethodAttributes.Private|MethodAttributes.Static,original.ReturnType);
+            input.Methods.Add(wrapper);
+            wrapper.Parameters.Add(new ParameterDefinition(original.Parameters[0].ParameterType));
+            var code=wrapper.Body.GetILProcessor();
+            code.Emit(OpCodes.Ldarg_0);
+            code.Emit(OpCodes.Ldarg_0);
+            code.Emit(OpCodes.Call,original);
+            code.Emit(OpCodes.Box,original.ReturnType);
+            code.Emit(OpCodes.Call,Hook(module,"Pad"));
+            code.Emit(OpCodes.Unbox_Any,original.ReturnType);
+            code.Emit(OpCodes.Ret);
+            foreach(var m in input.Methods.Where(m=>m!=wrapper && m.HasBody))
+                foreach(var x in m.Body.Instructions.Where(x=>x.Operand==original))x.Operand=wrapper;
+            var check=update.Body.Instructions.Single(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_IsConnected");
+            var u=update.Body.GetILProcessor();
+            var store=check.Next;
+            u.InsertBefore(store,u.Create(OpCodes.Ldloc_0));
+            u.InsertBefore(store,u.Create(OpCodes.Call,module.ImportReference(typeof(Pads).GetMethod("Connected"))));
+            var weapon=module.GetType("FarseerPhysics.Weapon");
+            var add=weapon.Methods.Single(m=>m.Name=="add_bullet");
+            var fuse=add.Body.Instructions.Single(x=>x.Offset==494);
+            var a=add.Body.GetILProcessor();
+            a.InsertBefore(fuse,a.Create(OpCodes.Ldarg_0));
+            a.InsertBefore(fuse,a.Create(OpCodes.Ldloc_3));
+            a.InsertBefore(fuse,a.Create(OpCodes.Call,Hook(module,"Fuse")));
+            foreach(string name in new[]{"try_shoot","dispose"}){
+                var w=weapon.Methods.Single(m=>m.Name==name);
+                var start=w.Body.Instructions.First();
+                var b=w.Body.GetILProcessor();
+                b.InsertBefore(start,b.Create(OpCodes.Ldarg_0));
+                b.InsertBefore(start,b.Create(OpCodes.Call,Hook(module,name=="dispose"?"Disarm":"Trigger")));
+                if(name=="try_shoot"){
+                    b.InsertBefore(start,b.Create(OpCodes.Brfalse,start));
+                    b.InsertBefore(start,b.Create(OpCodes.Ldc_I4_1));
+                    b.InsertBefore(start,b.Create(OpCodes.Ret));
+                }
+            }
             Tail(game.Methods.Single(m => m.Name == ".ctor"), "Start", false);
             Tail(game.Methods.Single(m => m.Name == "Update"), "Tick", true);
             Tail(game.Methods.Single(m => m.Name == "Draw"), "Frame", true);

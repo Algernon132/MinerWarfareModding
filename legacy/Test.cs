@@ -22,7 +22,13 @@ namespace FarseerPhysics {
  public delegate bool Handler(Fixture a,Fixture b,Contact c);
  public class Player { public int index,_hp=80; public float player_acc_x,player_jump_impulse; }
  public class Crate {public int[] props=new[]{0,0};}
+ public enum Special {Normal,Terrain,Players}
+ public struct Ammo { public short damage,explosionRange,explosionPower,life,frame_duration; public bool gravity_effect; public Special special; public string texFileName; }
+ public class FuseTimer {public int _time=1;public bool repeat=true;public Action on_expire;}
+ public class Launcher {public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
  public struct WeaponData {
+ public Ammo ammo;
+ public static WeaponData TNT,Bomb,Shuriken;
  public static List<WeaponData> allWeapons=new List<WeaponData>{new WeaponData{name="Base"}};
  public string name; public int manyshot,accuracyDeg,rec_time,clipCapacity; public float exitSpeed;
  public static WeaponData Flintlock,Face,SuperShot,Mega,Rampage,Rocket4,Ghost,Spectre,Ricochet,Mini,BoomStick,GlockParty,Spread,Gauss,Assault,Photon,Mirrow;
@@ -89,14 +95,23 @@ class Game {
  var p=Globals.players[i]=new Player{index=i};Host.Player(p);
  for(int tier=0;tier<3;tier++){
  var personal=new HashSet<string>();
- for(int roll=0;roll<8;roll++)Check(Host.Roll(i%4,tier,roll)==(roll<2?6*(i%4)+tier*2+roll:-1));
+ for(int roll=0;roll<(tier==1?12:8);roll++)Check(Host.Roll(i%4,tier,roll)==(roll<2?6*(i%4)+tier*2+roll:tier==1 && roll==2?24+i%4:-1));
  for(int j=0;j<180;j++){
  var gun=(WeaponData)Host.Drop(WeaponData.allWeapons[0],p,tier);
  if(gun.name!="Base"){personal.Add(gun.name);seen.Add(gun.name);}
  }
- Check(personal.Count==2);
+ Check(personal.Count==(tier==1?3:2));
  }}
- Check(seen.Count==24);
+ Check(seen.Count==28);
+ var w=new Launcher{data=new WeaponData{name="Sticky Bomb"}};
+ var timer=new FuseTimer();
+ Check(!Host.Trigger(w));Host.Fuse(w,timer);w.shootsInClip--;
+ Check(timer._time==int.MaxValue && w.shootsInClip==1 && !timer.repeat);
+ Check(Host.Trigger(w) && timer._time==0 && w.shootsInClip==0 && !Host.Trigger(w));
+ bool removed=false;timer.on_expire=w.Blast;timer.on_expire+=delegate{removed=true;};
+ Host.Fuse(w,timer);Host.Disarm(w);timer.on_expire();
+ Check(removed && !Host.Trigger(w));
+ Check(Pads.Map(0)==4096 && Pads.Map(10)==512 && Pads.Axis(400)==0 && Pads.Axis(-32768)<-.99f);
  foreach(int key in new[]{4096,8192,4,8388608}){
  g.selected_index=0;g.buttons[0]=key;
  g.LinearVelocity=new Vector2(5,14);

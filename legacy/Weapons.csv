@@ -22,3 +22,7 @@ Cleric,2,Photon,Sunbeam,2,3,18,24,104,Paired beams punish targets crossing open 
 Cleric,2,Mirrow,Chapel Bell,3,9,27,17,64,A fan of glass rounds covers a tunnel mouth.
 Cleric,3,Ricochet,Cathedral,14,14,49,14,45,Bouncing shards fill a room after a single shot.
 Cleric,3,Rampage,Jubilee,11,27,15,48,64,A wide volley protects a retreat while you heal.
+Heavy,2,TNT,Seam Splitter,1,0,42,3,26,Clear blocks with a broad blast and low player damage.
+Scout,2,Shuriken,Throwing Knives,1,0,14,6,65,Throw straight sticky blades with small delayed blasts.
+Sniper,2,Bomb,Sticky Bomb,1,0,0,1,29,Press once to throw and again to detonate.
+Cleric,2,Bomb,Holy Hand Grenade,1,0,45,2,26,A short fuse and double player damage reward accurate throws.
