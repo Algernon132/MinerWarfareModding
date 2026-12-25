@@ -7,7 +7,7 @@ public sealed class MinerClasses
 {
     const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
     readonly int[] picks = {0,1,2,3,0,1,2,3};
-    readonly string[] names = {"HEAVY","SCOUT","SNIPER","CLERIC","DEFAULT","JUNKER","WILDCARD"};
+    readonly string[] names = {"HEAVY","SCOUT","SNIPER","CLERIC","DEFAULT","JUNKER","WILDCARD","RANDOM"};
     FieldInfo playerList;
     readonly int[] previous = new int[8];
     FieldInfo batch, font;
@@ -31,7 +31,7 @@ public sealed class MinerClasses
         healing[s]=0;
         if(role==4){Host.Log("P"+(s+1)+" DEFAULT");return;}
         Fields.Set(player, "player_acc_x", new float[]{2.35f,4.5f,3.1f,3f,3f,3.2f,3f}[role]);
-        Fields.Set(player, "player_jump_impulse", new float[]{108,120,128,120,120,120,120}[role]);
+        Fields.Set(player, "player_jump_impulse", new float[]{108,120,128,132,120,120,120}[role]);
         Host.Log("P" + (s+1) + " " + names[role]);
     }
     public void AfterUpdate(object game, object time)
@@ -150,16 +150,16 @@ public sealed class MinerClasses
                 int count=split[i]?2:1;
                 if(done[i]>=count) continue;
                 int slot=i+4*done[i];
-                if(Press(2097152)||Press(4)) picks[slot]=(picks[slot]+6)%7;
-                if(Press(1073741824)||Press(8)) picks[slot]=(picks[slot]+1)%7;
-                if(Press(4096)) done[i]++;
+                if(Press(2097152)||Press(4)) picks[slot]=(picks[slot]+7)%8;
+                if(Press(1073741824)||Press(8)) picks[slot]=(picks[slot]+1)%8;
+                if(Press(4096)){if(picks[slot]==7)picks[slot]=Host.RandomClass();done[i]++;}
                 complete &= done[i]==count;
             }
         }
         finally { Fields.Set(input,"selected_index",old); }
         if(complete) Close(true);
     }
-    readonly string[] traits={"ARMOR   SLOWER","FAST   DOUBLE JUMP","PRECISE FIRE","EXTRA HEALING","STANDARD MINER","BLAST RESIST   85 HP","CHAOS LOOT ONLY"};
+    readonly string[] traits={"ARMOR   SLOWER","FAST   DOUBLE JUMP","PRECISE FIRE","EXTRA HEALING","STANDARD MINER","BLAST RESIST   85 HP","CHAOS LOOT ONLY","ROLL ON CONFIRM"};
     bool gearFailed;
     public void DrawGear(int role,object center,int scale=1,int hp=0,int max=100,int pulse=0)
     {
@@ -170,6 +170,7 @@ public sealed class MinerClasses
             if(scale==1 && hp>0 && (Display.Bars || pulse>0))art.Status(role,center,hp,max,pulse);
         } catch(Exception e){gearFailed=true;Host.Log("Gear "+e);}
     }
+    public void Sight(object center,float angle){if(art!=null)art.Sight(center,angle);}
     public void Effects(object center,int slot){
         if(art!=null)art.Effects(center,slot);
     }
@@ -187,7 +188,7 @@ public sealed class MinerClasses
                 if(picker==null)
                 {
                     a.Box(420,116,440,28,0);
-                    a.Label(armory?"CLASS PACK 7   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
+                    a.Label(armory?"CLASS PACK 8   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
                     return;
                 }
                 a.Box(0,0,1280,720,0);
@@ -205,7 +206,7 @@ public sealed class MinerClasses
                     int role=picks[slot], accent=5+i;
                     a.Box(x-146,164,292,8,accent);
                     a.Label("PLAYER "+(slot+1),x,211,240,21,accent);
-                    if(role!=4)a.Portrait(role,x); else a.Label("CLASSIC",x,330,228,34,accent);
+                    if(role==7)a.Label("?",x,330,228,94,2); else if(role!=4)a.Portrait(role,x); else a.Label("CLASSIC",x,330,228,34,accent);
                     a.Label(names[role],x,414,246,32,1);
                     a.Label(traits[role],x,455,262,18,2);
                     if(pair && done[i]>0) a.Label("P"+(i+1)+"  "+names[picks[i]],x,483,255,16,accent);
@@ -229,7 +230,7 @@ internal sealed class ClassPicker : FarseerPhysics.SamplesFramework.GameScreen
 internal sealed class PickerArt
 {
     readonly object batch,font,pixel,zero,none;
-    readonly object[] colors=new object[9];
+    readonly object[] colors=new object[10];
     readonly Type rect,vec;
     readonly FieldInfo fx,fy;
     readonly MethodInfo begin,end,draw,text,measure;
@@ -247,7 +248,7 @@ internal sealed class PickerArt
         zero=Activator.CreateInstance(vec);
         rect=vec.Assembly.GetType("Microsoft.Xna.Framework.Rectangle",true);
         var color=vec.Assembly.GetType("Microsoft.Xna.Framework.Color",true);
-        int[] palette={0x1b100e,0xfff7df,0xffcf60,0x39251d,0x896349,0x72ed83,0x72caff,0xff8870,0xdfa5ff};
+        int[] palette={0x1b100e,0xfff7df,0xffcf60,0x39251d,0x896349,0x72ed83,0x72caff,0xff8870,0xdfa5ff,0xff4456};
         for(int i=0;i<palette.Length;i++)
         {
             int rgb=palette[i];
@@ -300,6 +301,15 @@ internal sealed class PickerArt
         }
         int x=(int)(float)fx.GetValue(center),y=(int)(float)fy.GetValue(center);
         draw.Invoke(batch,new[]{gear[role],Activator.CreateInstance(rect,x+(scale==2?2:0)+scale*dx[role],y+(scale==2?4:0)+scale*dy[role],scale*widths[role],scale*heights[role]),white});
+    }
+    public void Sight(object center,float angle){
+        float x=(float)fx.GetValue(center),y=(float)fy.GetValue(center);
+        float dx=(float)Math.Cos(angle),dy=(float)Math.Sin(angle);
+        for(int d=34;d<1480;d+=12){
+            int u=(int)Math.Round(x+d*dx),v=(int)Math.Round(y+d*dy);
+            if(u<0 || v<0 || u>=1280 || v>=720)break;
+            Box(u,v,2,2,9);
+        }
     }
     public void Effects(object center,int i){
         int x=(int)(float)fx.GetValue(center),y=(int)(float)fy.GetValue(center);

@@ -32,7 +32,7 @@ public static partial class Host
     }
     public static void Start(object game)
     {
-        Log("Legacy 7 game constructor "+game.GetType().FullName);
+        Log("Legacy 8 game constructor "+game.GetType().FullName);
         AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){Log("Unhandled "+e.ExceptionObject);};
         mod.Start(game);
         picks=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
@@ -175,16 +175,31 @@ public static partial class Host
         if(name!="Dawn Pulse" && name!="Supernova")return angle;
         return Fields.Get<float>(weapon,"angle")+(float)(2*Math.PI*(remaining-1)/Fields.Get<int>(d,"manyshot"));
     }
+    public static int Damage(int value,int role){return role==3?(int)Math.Round(value*1.2):value;}
+    static void Boost(object d){
+        var a=Fields.Get<object>(d,"ammo");
+        Fields.Set(a,"damage",(short)Damage(Fields.Get<short>(a,"damage"),3));
+        Fields.Set(d,"ammo",a);
+    }
+    public static object Equip(object d,int role){
+        if(role!=3)return d;
+        var copy=System.Runtime.CompilerServices.RuntimeHelpers.GetObjectValue(d);
+        Boost(copy);return copy;
+    }
+    public static float Rise(float max,object player){
+        return picks[Fields.Get<int>(player,"index")]==3?max*(float)Math.Sqrt(1.2):max;
+    }
+    public static int RandomClass(){return rng.Next(7);}
     public static object Drop(object stock,object player,int tier)
     {
         if(guns==null || tier<0 || tier>2)return stock;
         int slot=Fields.Get<int>(player,"index");
         int id=Choose(picks[slot],tier);
         if(id==-2 || id==-3){var pool=id==-2?stockBelt[tier]:stockHand[tier];if(pool.Count>0)return pool[rng.Next(pool.Count)];}
-        if(id<0)return stock;
+        if(id<0)return Equip(stock,picks[slot]);
         var gun=guns[id];
         Log("P"+(slot+1)+" picked up "+Fields.Get<string>(gun,"name"));
-        return gun;
+        return Equip(gun,picks[slot]);
     }
     static bool tried;
     public static void Tick(object game,object time)
@@ -220,7 +235,7 @@ public static partial class Host
             Fields.Set(ammo,"damage",(short)7);
             Fields.Set(gun,"ammo",ammo);
         }
-        return gun;
+        return Equip(gun,picks[Fields.Get<int>(player,"index")]);
     }
     public static void ScoreGear(int slot,object center){mod.DrawGear(picks[slot],center,2);}
     static readonly int[] pulse=new int[8];
@@ -256,5 +271,12 @@ public static partial class Host
         int i=Fields.Get<int>(player,"index");
         mod.DrawGear(picks[i],center,1,Fields.Get<int>(player,"_hp"),MaxHP(player),pulse[i]);
         if(stun[i]>0 || arc[i]>0)mod.Effects(center,i);
+        if(picks[i]==2 && Display.Laser){
+            var w=Read(player,"weapon");
+            if(w!=null && Pierces(w))mod.Sight(center,Fields.Get<float>(w,"angle"));
+        }
+    }
+    public static bool Pierces(object weapon){
+        return Convert.ToInt32(Fields.Get<object>(Fields.Get<object>(weapon,"ammo_data"),"special"))==3;
     }
 }

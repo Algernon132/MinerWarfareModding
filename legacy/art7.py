@@ -5,7 +5,9 @@ import math,struct,sys
 root=Path(sys.argv[1])
 reader=b'Microsoft.Xna.Framework.Content.Texture2DReader, Microsoft.Xna.Framework.Graphics, Version=4.0.0.0, Culture=neutral, PublicKeyToken=842cf8be1de50553'
 def xnb(name,img):
- raw=img.tobytes()
+ # XNA AlphaBlend expects premultiplied color even in the invisible padding.
+ raw=img.convert('RGBa').tobytes()
+ assert all(raw[j+3] or raw[j:j+3]==bytes(3) for j in range(0,len(raw),4))
  body=bytes([1,128|(len(reader)&127),len(reader)>>7])+reader+bytes(4)+bytes([0,1])+struct.pack('<5i',0,*img.size,1,len(raw))+raw
  (root/'Content/Graphics'/(name+'.xnb')).write_bytes(b'XNBw\x05\x00'+struct.pack('<I',10+len(body))+body)
 def start(size=(32,32)):

@@ -26,7 +26,7 @@ namespace FarseerPhysics {
  public enum Special {Normal,Terrain,Players}
  public struct Ammo { public short damage,explosionRange,explosionPower,life,frame_duration; public bool gravity_effect; public Special special; public string texFileName; }
  public class FuseTimer {public int _time=1;public bool repeat=true;public Action on_expire;}
- public class Launcher {public Player player; public int kills;public void record_kill_bullet(int slot){kills++;} public float angle;public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
+ public class Launcher {public Ammo ammo_data;public Player player; public int kills;public void record_kill_bullet(int slot){kills++;} public float angle;public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
  public struct WeaponData {
  public Ammo ammo;
  static WeaponData[] Pool(int length,int belt){
@@ -93,9 +93,9 @@ class Game {
  g.Connected_Pads[1]=Globals.ready[0]=Globals.ready[1]=true;g.Step();
  g.Step(1073741824,4);g.Step(4096,4096);
  Check(g._screens.Count==2 && Globals.SpriteBatch.Text.Contains("PLAYER 5"));
- g.Step(2097152);g.Step(4096);g.Step();
+ g.Step(2097152);Check(Globals.SpriteBatch.Text.Contains("RANDOM"));g.Step(4096);g.Step();
  var roles=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
- Check(roles[0]==1 && roles[1]==0 && roles[4]==6 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).Timer==180);
+ Check(roles[0]==1 && roles[1]==0 && roles[4]>=0 && roles[4]<7 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).Timer==180);
  g._screens[0]=new VictoryScreen();Globals.ready[0]=false;g.Step();
  Globals.ready[0]=true;g.Step();Check(g._screens.Count==2);g.Step(32);
  for(int i=0;i<8;i++) roles[i]=i%4;
@@ -185,9 +185,20 @@ class Game {
  Check(tool.data.manyshot==0 && tool.data.clipCapacity==4);
  Globals.grid[12,16]=true;Host.Attack(tool);Check(!Host.Frozen(b));
  Globals.grid[12,16]=false;Host.Attack(tool);Check(Host.Frozen(b));
- for(int j=0;j<59;j++)Host.Advance(b);Check(Host.Frozen(b));Host.Advance(b);Check(!Host.Frozen(b));
+ for(int j=0;j<119;j++)Host.Advance(b);Check(Host.Frozen(b));Host.Advance(b);Check(!Host.Frozen(b));
  b.hp=100;tool.data=(WeaponData)guns[49];Host.Attack(tool);Check(b.hp==45 && a.body.LinearVelocity.X==23);
  tool.data=(WeaponData)guns[50];Host.Attack(tool);Check(b.hp==15);Host.Attack(tool);Check(b.hp==0 && tool.kills==1);
+ Check(((WeaponData)guns[46]).ammo.damage==36 && ((WeaponData)guns[39]).clipCapacity==10 && ((WeaponData)guns[44]).clipCapacity==8);
+ foreach(int idx in new[]{37,41,44})Check(((WeaponData)guns[idx]).exitSpeed==39);
+ Check(((WeaponData)guns[28]).ammo.damage==28 && ((WeaponData)guns[35]).ammo.damage==149);
+ var baseline=new WeaponData{ammo=new Ammo{damage=30}};
+ object boxed=baseline;Check(((WeaponData)Host.Equip(boxed,3)).ammo.damage==36 && ((WeaponData)boxed).ammo.damage==30);
+ roles[1]=3;Check(Math.Abs(Host.Rise(28,b)*Host.Rise(28,b)/784-1.2)<.00001 && Host.Rise(28,a)==28);
+ Check(Host.Pierces(new Launcher{ammo_data=new Ammo{special=(Special)3}}) && !Host.Pierces(new Launcher()));
+ batch.boxes=0;art.GetMethod("Sight").Invoke(hud,new object[]{new Vector2(40,80),0f});Check(batch.boxes>70);
+ Check(Math.Abs(Host.BlastRadius(4,new Launcher{data=(WeaponData)guns[47]})-Math.Sqrt(32))<.001);
+ Check(Math.Abs(Host.EffectRadius("Black Hole")*Host.EffectRadius("Time Out")-162)<.001);
+ b.hp=100;tool.data=(WeaponData)guns[47];Host.OddBlast(tool,new {position=new Vector2(0,15)});Check(Host.stun[1]==84 && Host.stun[2]==0);
  Console.WriteLine("PASS 51 weapons, pools, stun, melee, class mechanics, HUD");
  }
 }

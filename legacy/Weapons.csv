@@ -35,17 +35,17 @@ Junker,3,Rockets,Sinkhole,1,0,64,5,66,Excavate a wide crater with one heavy shel
 Junker,All,Bomb,Tin Comet,1,0,26,4,42,A fast throw with a half-second fuse.
 Junker,All,Bomb,Boiler Mine,1,0,35,2,19,Sticks to surfaces and detonates after 110 ticks.
 Wildcard,1,Photon,Mirror Tax,2,180,16,23,55,Fire forward and backward at the same time.
-Wildcard,1,Photon,U Turn,1,0,23,14,52,A piercing shot retraces its path halfway through flight.
+Wildcard,1,Photon,U Turn,1,0,23,14,39,A piercing shot retraces its path halfway through flight.
 Wildcard,1,Photon,Sidewinder,1,0,10,26,48,A winding shot weaves across your line of aim.
-Wildcard,2,Photon,Clockwork,4,180,27,16,45,Four piercing rays curve clockwise.
+Wildcard,2,Photon,Clockwork,4,180,27,10,45,Four piercing rays curve clockwise.
 Wildcard,2,Photon,Wrong Gravity,3,14,28,14,39,A fan of three falls upward.
-Wildcard,2,Photon,Skip Beat,2,16,24,13,52,Two bouncing rounds ricochet down corridors.
+Wildcard,2,Photon,Skip Beat,2,16,24,13,39,Two bouncing rounds ricochet down corridors.
 Wildcard,3,Photon,Prism Waltz,8,180,46,9,52,Eight piercing rays spiral counterclockwise.
 Wildcard,3,Rockets,Event Horizon,1,0,46,8,20,A slow rocket accelerates until it bursts.
-Wildcard,3,Photon,Paper Storm,6,32,22,14,52,Six piercing shots zigzag through cover.
+Wildcard,3,Photon,Paper Storm,6,32,22,8,39,Six piercing shots zigzag through cover.
 Wildcard,1,Bomb,Black Hole,1,0,32,3,28,Pull nearby miners toward the blast.
-Wildcard,2,Bomb,Moon Cheese,1,0,32,3,27,Launch nearby miners upward including yourself.
-Wildcard,3,Bomb,Time Out,1,0,40,2,30,Freeze nearby opponents for 0.7 seconds.
-General,1-2,Bomb,Taser,0,0,28,4,0,Stun the nearest target in a clear line for one second.
+Wildcard,2,Bomb,Moon Cheese,1,0,32,3,27,Launch nearby miners upward. Base damage is now 36.
+Wildcard,3,Bomb,Time Out,1,0,40,2,30,Freeze nearby opponents for 1.4 seconds.
+General,1-2,Bomb,Taser,0,0,28,4,0,Stun the nearest target in a clear line for two seconds.
 General,2,Flintlock,Spear,0,0,28,16,0,Lunge along your aim and deal 55 damage in reach.
 General,1,Flintlock,Epee,0,0,9,32,0,Deal 30 damage per strike with a nine-tick recovery.

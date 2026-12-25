@@ -33,16 +33,16 @@ public static partial class Host {
             Explosive("Bomb","Tin Comet",4,42,26,55,4,10,31,0),
             Explosive("Bomb","Boiler Mine",2,19,35,124,8,18,110,5),
             Round("Mirror Tax",2,16,23,55,22,42,0),
-            Round("U Turn",1,23,14,52,13,64,3),
+            Round("U Turn",1,23,14,39,13,64,3),
             Round("Sidewinder",1,10,26,48,17,41,0),
-            Round("Clockwork",4,27,16,45,14,58,3),
+            Round("Clockwork",4,27,10,45,14,58,3),
             Round("Wrong Gravity",3,28,14,39,22,60,0,0,14),
-            Round("Skip Beat",2,24,13,52,23,58,4,0,16),
+            Round("Skip Beat",2,24,13,39,23,58,4,0,16),
             Round("Prism Waltz",8,46,9,52,14,64,3),
             Round("Event Horizon",1,46,8,20,61,49,0,5),
-            Round("Paper Storm",6,22,14,52,12,43,3,0,32),
+            Round("Paper Storm",6,22,8,39,12,43,3,0,32),
             Explosive("Bomb","Black Hole",3,28,32,22,4,1,55,0),
-            Explosive("Bomb","Moon Cheese",3,27,32,18,5,1,48,0),
+            Explosive("Bomb","Moon Cheese",3,27,32,36,5,1,48,0),
             Explosive("Bomb","Time Out",2,30,40,12,4,2,52,0),
             Gun("Bomb","Taser",0,0,28,4,0),
             Gun("Flintlock","Spear",0,0,28,16,0),
@@ -51,6 +51,7 @@ public static partial class Host {
         guns=list.ToArray();
         for(int i=0;i<guns.Length;i++){
             var d=guns[i];
+            if(i>=28 && i<=35)Boost(d);
             bool belt=(i>=24 && i<=27)||i==34||i==35||(i>=45 && i<=48);
             Fields.Set(d,"type",belt?2:1);
             Fields.Set(d,"texFileName",i==27?"HolyBelt":"Kit"+i);
@@ -138,13 +139,15 @@ public static partial class Host {
         }
         if(taser){
             int i=Fields.Get<int>(p,"index");arc[i]=7;arcX[i]=16*dx*reach;arcY[i]=16*dy*reach;
-            if(hit!=null)Zap(hit,60);
+            if(hit!=null)Zap(hit,120);
         }else if(hit!=null){
-            int hp=Fields.Get<int>(hit,"_hp")-(spear?55:30);
+            int hp=Fields.Get<int>(hit,"_hp")-Damage(spear?55:30,picks[Fields.Get<int>(p,"index")]);
             Write(hit,"hp",Math.Max(0,hp));
             if(hp<=0)w.GetType().GetMethod("record_kill_bullet",All).Invoke(w,new object[]{Fields.Get<int>(hit,"index")});
         }
     }
+    public static float BlastRadius(float radius,object w){string n=Name(w);return n=="Black Hole" || n=="Time Out"?radius*(float)Math.Sqrt(2):radius;}
+    public static double EffectRadius(string n){return n=="Moon Cheese"?9:Math.Sqrt(162);}
     public static void OddBlast(object w,object e){
         string n=Name(w);
         if(n!="Black Hole" && n!="Moon Cheese" && n!="Time Out")return;
@@ -153,8 +156,8 @@ public static partial class Host {
             if(q==null || Fields.Get<int>(q,"_hp")<=0 || Fields.Get<int>(q,"spawn_timer")>0)continue;
             var v=Position(q);float x=X(center)-X(v),y=Y(center)-Y(v);
             float r=(float)Math.Sqrt(x*x+y*y);
-            if(r>9)continue;
-            if(n=="Time Out"){if(q!=Fields.Get<object>(w,"player"))Zap(q,42);}
+            if(r>EffectRadius(n))continue;
+            if(n=="Time Out"){if(q!=Fields.Get<object>(w,"player"))Zap(q,84);}
             else if(n=="Moon Cheese")Push(q,0,-27);
             else if(r>.1)Push(q,26*x/r,26*y/r);
         }

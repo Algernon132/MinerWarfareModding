@@ -89,6 +89,21 @@ class Patch
             }
             var damage=weapon.NestedTypes.SelectMany(z=>z.Methods).Single(z=>z.Name=="<apply_explosion>b__5");
             var db=damage.Body.GetILProcessor();
+            // Scale the radius (and the query diameter) by sqrt(2) for twice the area.
+            foreach(var m in new[]{damage,weapon.Methods.Single(z=>z.Name=="apply_explosion")}){
+                var b=m.Body.GetILProcessor();
+                foreach(var x in m.Body.Instructions.Where(i=>i.Operand is FieldReference && ((FieldReference)i.Operand).Name=="explosionRange").ToArray()){
+                    var conv=x.Next;
+                    if(conv.OpCode==OpCodes.Ldc_I4_2)conv=conv.Next.Next;
+                    if(conv.OpCode!=OpCodes.Conv_R4)throw new InvalidDataException("Explosion range conversion");
+                    var n=conv.Next;
+                    b.InsertBefore(n,b.Create(OpCodes.Ldarg_0));
+                    if(m==damage)b.InsertBefore(n,b.Create(OpCodes.Ldfld,damage.DeclaringType.Fields.Single(f=>f.Name=="<>4__this")));
+                    b.InsertBefore(n,b.Create(OpCodes.Call,Hook(module,"BlastRadius")));
+                }
+                foreach(var x in m.Body.Instructions.Where(i=>i.OpCode.OperandType==OperandType.ShortInlineBrTarget))
+                    x.OpCode=(OpCode)typeof(OpCodes).GetFields().Single(f=>f.FieldType==typeof(OpCode) && ((OpCode)f.GetValue(null)).Name==x.OpCode.Name.Substring(0,x.OpCode.Name.Length-2)).GetValue(null);
+            }
             var save=damage.Body.Instructions.Single(i=>i.Offset==227 && i.OpCode==OpCodes.Stloc_2);
             db.InsertBefore(save,db.Create(OpCodes.Ldloc_1));
             db.InsertBefore(save,db.Create(OpCodes.Call,Hook(module,"Blast")));
@@ -198,6 +213,12 @@ class Patch
                     p.InsertBefore(end,p.Create(OpCodes.Box,((MethodReference)m.Body.Instructions.Single(x=>x.Offset==576).Operand).ReturnType));
                     p.InsertBefore(end,p.Create(OpCodes.Call,Hook(module,"Gear")));
                     continue;
+                }
+                // Only raise the upward clamp. Leave terminal falling speed unchanged.
+                foreach(var lim in m.Body.Instructions.Where(i=>i.Operand is FieldReference && ((FieldReference)i.Operand).Name=="max_speed_y" && i.Next.OpCode==OpCodes.Neg).ToArray()){
+                    var neg=lim.Next;
+                    p.InsertBefore(neg,p.Create(OpCodes.Ldarg_0));
+                    p.InsertBefore(neg,p.Create(OpCodes.Call,Hook(module,"Rise")));
                 }
                 var first=m.Body.Instructions.First();
                 p.InsertBefore(first,p.Create(OpCodes.Ldarg_0));

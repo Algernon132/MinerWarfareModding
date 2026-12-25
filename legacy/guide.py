@@ -4,8 +4,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.colors import HexColor
 import csv,math
 for t,n in [('b','Sans-Bold'),('r','Sans'),('m','SansMono-Bold')]:fm.registerFont(TTFont(t,'/usr/share/fonts/truetype/dejavu/DejaVu'+n+'.ttf'))
-c=Canvas('MinerWarfare-Field-Guide-v7.pdf',pagesize=(612,792))
-c.setTitle('Miner Warfare Legacy  /  Class Pack 7 field guide')
+c=Canvas('MinerWarfare-Field-Guide-v8.pdf',pagesize=(612,792))
+c.setTitle('Miner Warfare Legacy  /  Class Pack 8 field guide')
 rows=list(csv.reader(open('Weapons.csv')))
 white='#f1f6f9';muted='#aec2d5';navy='#0b131e';panel='#142333';gold='#ffcb57'
 colors=['#ff954b','#36e6dc','#cb99ff',gold]
@@ -16,7 +16,7 @@ def label(x,y,t,size=10,col=white,f='r',limit=550):
  c.setFillColor(HexColor(col));c.setFont(f,size);c.drawString(x,792-y,t)
 def page(i,col):
  box(0,0,612,792,navy);box(0,0,612,6,col)
- label(34,33,'MINER WARFARE   /   LEGACY',9,col,'m');label(439,33,'CLASS PACK 7    0%d / 07'%i,9,muted,'m')
+ label(34,33,'MINER WARFARE   /   LEGACY',9,col,'m');label(439,33,'CLASS PACK 8    0%d / 07'%i,9,muted,'m')
  box(34,747,544,1,panel)
 def pic(i,x,y,s):c.drawImage('art/class%d.png'%i,x,792-y-s,s,s)
 import sys,struct
@@ -45,7 +45,8 @@ for i,role in enumerate([0,1,2,3,5,6]):
  label(x+95,y+40,['Heavy','Scout','Sniper','Cleric','Junker','Wildcard'][i],16,(colors+['#ffac68','#ff75ad'])[i],'b')
  label(x+95,y+63,['Armor and mining','Mobility and air jumps','Precise piercing shots','Healing and light rings','Explosives specialist','Unusual projectile paths'][i],10)
 label(34,466,'Default',16,gold,'b');label(120,465,'Original stats and regular loot, including the three new weapons.',10)
-label(34,510,'New in the regular pool',20,white,'b')
+label(34,486,'Random',11,gold,'b');label(120,486,'Roll once on confirmation. All seven choices have equal odds.',10)
+label(34,516,'New in the regular pool',20,white,'b')
 for j,i in enumerate([48,49,50]):
  a=rows[i];y=529+j*63
  box(34,y,544,58,panel);icon(i,42,y-2,60)
@@ -58,10 +59,10 @@ c.showPage()
 bios=[
 ['150 HP. Your pickaxe hits 40% harder.','Armor restores a quarter of nonlethal HP loss, rounded down.'],
 ['Jump again in midair for 30% more upward speed than v6.','Land and let five seconds pass between air jumps.','A blue chevron flashes when the cooldown ends.'],
-['Twin Sight and Split Lens pass through walls.','Line up the far end of a tunnel and fire through cover.'],
-['Recover 39 bonus HP every five seconds on average.','Dawn Pulse and Supernova fire rings of light through walls.'],
-['85 HP. Take 20% less blast damage.','Belt drops are 50% more likely than for the first four classes.','Both special belt items can appear in any tier.'],
-['Your chests use an exclusive pool. Each tier offers three','primaries and one belt, each with a 25% chance.','All three belt effects reach nine tiles, even through walls.']]
+['Twin Sight and Split Lens pass through walls.','Enable the launcher laser to see your aim through walls.'],
+['Deal 20% more damage and jump about 20% higher.','Recover 39 bonus HP every five seconds on average.','Dawn Pulse and Supernova fire rings of light through walls.'],
+['85 HP. Resist 20% of blast damage. Class weapons hit 20% harder.','Belt drops are 50% more likely than for the first four classes.','Both special belt items can appear in any tier.'],
+['Your chests use an exclusive pool. Each tier offers three','primaries and one belt, each with a 25% chance.','Pull and stun reach 12.7 tiles. Moon Cheese reaches nine.']]
 for j,role in enumerate([0,1,2,3,5,6]):
  col=(colors+['#ffac68','#ff75ad'])[j];page(j+2,col)
  ids=list(range(j*6,j*6+6))+[24+j] if j<4 else list(range(28,36)) if j==4 else [36,37,38,45,39,40,41,46,42,43,44,47]
