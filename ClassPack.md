@@ -1,31 +1,38 @@
-# Miner Warfare class pack
+# Miner Warfare Class Pack v2
 
-Extract the Mods directory beside MinerWarfare.Modded.exe, merging with any existing Mods directory. Move the old Example.dll outside Mods so it cannot override movement. Keep the vanilla game files and start the modded EXE with Steam running.
+Close the game. In Windows, right-click the trusted ZIP, open Properties, select Unblock if shown and apply before extraction. Merge Mods into the game folder and replace the two same-named DLLs. Remove the old Example.dll and duplicate class plugins. Keep your existing MinerWarfare.Modded.exe. If MinerMods.log shows 0x80131515, unblock the two individual DLLs through Properties.
 
-Look for CLASSES LOADED   8 WEAPONS READY on the title or lobby screen. F1 through F8 cycle classes for slots 1 through 8 before a match. Choices last until you close the game. Slots 5 through 8 are second players on shared controllers. The default order repeats after slot four. Costumes and the starting pickaxe stay unchanged.
+Launch the modded EXE. Look for CLASSES ON in the normal lobby. Pick costumes, split controls and vote on the arena as usual. When all joined inputs are ready, the class screen opens automatically. Function keys stay with the game.
 
-| Class | Passive | Equal-chance weapon drops |
+| Action | Keyboard | Controller |
 |---|---|---|
-| Heavy | Slower acceleration and lower jump. Recovers a quarter of nonlethal net HP loss per update, rounded down. | Iron Rain fires five shots rapidly. Quarry Breaker fires a slower 15-pellet blast. |
-| Scout | 50% more acceleration and a stronger jump. | Quickstep fires fast pairs. Dust Devil fires a wide six-shot fan. |
-| Sniper | Slightly stronger jump and acceleration. | Longshot fires one precise Gauss round. Twin Sight fires two tightly grouped rounds. |
-| Cleric | Regenerates six extra HP every 60 active updates, capped at 100. | Sunbeam fires two photon shots. Chapel Bell fires four glass rounds. |
+| Cycle | A or D | Left stick or D-pad left/right |
+| Confirm | Space | A |
+| Return to lobby and clear readiness | Esc | B or Back |
 
-All non-gold weapon pickups roll from the collecting player's pair, regardless of tier. Vanilla crate settings still control which crates can spawn. Custom weapons reuse stock graphics, ammo and audio. They do not appear as separate lobby toggles. Gold stays gold.
+Shared inputs choose the first miner and then the second (slots 1 and 5, 2 and 6, etc.). Everyone can pick the same class. The usual countdown starts after all choices lock. Choices persist for the session. The lobby retains costumes and arena votes.
 
-If the banner is missing, check MinerMods.log for both plugin names, ClassArmory ready and menu errors. Remove ClassArmory.dll for vanilla drops with classes. Remove both DLLs to disable the pack. Restart after changing files.
+| Class | Passive | Weapon pair |
+|---|---|---|
+| Heavy | Slower movement and lower jumps. Recover a quarter of nonlethal net damage per update, rounded down. | Iron Rain and Quarry Breaker |
+| Scout | 50% greater acceleration and higher jumps | Quickstep and Dust Devil |
+| Sniper | Slightly increased acceleration and jump impulse | Longshot and Twin Sight |
+| Cleric | Six additional HP per 60 active updates up to 100 | Sunbeam and Chapel Bell |
 
-## Build from source
+Non-gold crate pickups roll equally between the collecting player's two variants. Gold and starting picks stay unchanged. The game still controls which crates spawn. Variants use stock art, ammo and sound. Remove ClassArmory.dll to use standard drops or both DLLs to disable the pack.
 
-After Install.cmd prepares build/MinerMods.dll, run from the repository root in Command Prompt.
+If the picker fails, check MinerMods.log for Class selection opened, Classes confirmed or Class screen error. The plugin attempts to release input and resume the standard lobby on error. Test the first match, rematch and shared controls in Windows. Automated tests use stand-ins for XNA and the game.
+
+## Developer build
+
+Run Install.cmd to prepare build/MinerMods.dll and the patched game. From the repository in Command Prompt, adjust GAME to the local patched EXE.
 
 ```bat
+set "GAME=C:\Program Files (x86)\Steam\steamapps\common\MinerWarfare\MinerWarfare.Modded.exe"
+set "CSC=%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\csc.exe"
 if not exist ClassPack\Mods mkdir ClassPack\Mods
-for %i in (MinerClasses ClassArmory) do "%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\csc.exe" /target:library /reference:build\MinerMods.dll /out:ClassPack\Mods\%i.dll %i.cs
+"%CSC%" /target:library /reference:build\MinerMods.dll /reference:"%GAME%" /out:ClassPack\Mods\MinerClasses.dll MinerClasses.cs
+"%CSC%" /target:library /reference:build\MinerMods.dll /out:ClassPack\Mods\ClassArmory.dll ClassArmory.cs
 ```
 
-The two plugins share slot choices through AppDomain data. ClassArmory wraps the existing Farseer collision delegate and briefly substitutes a boxed WeaponData value during the synchronous pickup. It restores the original catalog entry in a finally block. Avoid combining with other mods that replace the same handler.
-
-## Windows download blocking
-
-If MinerMods.log shows FileLoadException 0x80131515 for the two downloaded mod DLLs, Windows has likely attached Internet-zone metadata. For the two DLLs from this class pack that you trust, open Properties in Explorer, select Unblock under General, and apply. Alternatively, run PowerShell with the exact paths to ClassArmory.dll and MinerClasses.dll and use Unblock-File on those two files. Restart the modded executable. Keep the .NET remote assembly loading restriction enabled globally. Do not unblock DLLs from untrusted sources.
+For a headless check, compile PickerTest.cs as Miner Warfare.exe in a separate test folder with a reference to MinerMods.dll. Place the runtime DLL beside the test executable and the two plugins under Mods there. Never put the fixture executable in the actual game directory.
