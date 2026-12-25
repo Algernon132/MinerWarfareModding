@@ -30,7 +30,7 @@ namespace FarseerPhysics {
  public Ammo ammo;
  public static WeaponData TNT,Bomb,Shuriken,Rockets;
  public static List<WeaponData> allWeapons=new List<WeaponData>{new WeaponData{name="Base"}};
- public string name; public int manyshot,accuracyDeg,rec_time,clipCapacity; public float exitSpeed;
+ public string name,texFileName; public int manyshot,accuracyDeg,rec_time,clipCapacity; public float exitSpeed;
  public static WeaponData Flintlock,Face,SuperShot,Mega,Rampage,Rocket4,Ghost,Spectre,Ricochet,Mini,BoomStick,GlockParty,Spread,Gauss,Assault,Photon,Mirrow;
  }
  public static class Globals {
@@ -46,7 +46,7 @@ public class Batch {
  public object GraphicsDevice{get{return this;}}
  public string Text="";
  public void Begin(){Text="";} public void End(){}
- public void Draw(Texture2D t,Rectangle r,Color c){}
+ public int boxes;public void Draw(Texture2D t,Rectangle r,Color c){boxes++;}
  public void DrawString(Font f,string s,Vector2 p,Color c,float a,Vector2 o,float scale,SpriteEffects e,float z){Text+=s;}
 }
 class LobbyScreen {private int timer=180,title_mode=0; public int Timer{get{return timer+title_mode;}}}
@@ -71,6 +71,10 @@ class Game {
  }
  static void Check(bool ok){if(!ok)throw new Exception("Failed "+Globals.SpriteBatch.Text);}
  static void Main(){
+ var fit=Presentation.Fit(1920,1200);
+ Check(fit.X==0 && fit.Y==60 && fit.Width==1920 && fit.Height==1080);
+ Check(Presentation.Map(600,fit.Y,fit.Height,720)==360 && Presentation.Map(20,60,1080,720)==0);
+ Check(Presentation.Fit(2560,1600).Y==80 && Presentation.Fit(3440,1440).X==440 && Presentation.Fit(1920,1080).Y==0);
  var g=new Game();g._input=g;
  Host.Start(g);g.Step();
  Check(Globals.SpriteBatch.Text.Contains("CLASS PACK"));
@@ -110,6 +114,9 @@ class Game {
  var pick=new WeaponData{ammo=new Ammo{damage=5}};
  Check(((WeaponData)Host.Pick(pick,heavy)).ammo.damage==7 && ((WeaponData)Host.Pick(pick,normal)).ammo.damage==5);
  var guns=(object[])typeof(Host).GetField("guns",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static).GetValue(null);
+ var holy=(WeaponData)guns[27];Check(holy.texFileName=="HolyBelt" && holy.ammo.texFileName=="HolyOrb");
+ Check(Host.IsBomb("HolyOrb","Boom - Bomb") && !Host.IsBomb("ScoutKnife","Boom - Bomb"));
+ var cross=(WeaponData)guns[10];Check(cross.manyshot==7 && cross.rec_time==12 && cross.clipCapacity==44);
  foreach(int idx in new[]{13,15,20,23}){
     var test=new Launcher{data=(WeaponData)guns[idx],angle=.2f};
     Check((int)test.data.ammo.special==3 && Host.Terrain(10,test)==0);
@@ -137,10 +144,11 @@ class Game {
  int btn=key==8388608?4096:key;
  Check(Host.Jump(p,true,g,btn,g));
  Check(Host.Jump(p,false,g,btn,g));
- Check(g.LinearVelocity.X==5 && g.LinearVelocity.Y==0);
- Check(p.player_jump_impulse==60);Check(Host.Jump(p,true,g,btn,g) && p.player_jump_impulse==120);for(int j=0;j<299;j++)Host.Advance(p);
+ Check(g.LinearVelocity.X==5 && g.LinearVelocity.Y==-14);
+ Check(p.player_jump_impulse==0);Check(Host.Jump(p,true,g,btn,g) && p.player_jump_impulse==120);for(int j=0;j<299;j++)Host.Advance(p);
  Check(!Host.Jump(p,false,g,btn,g));
  Host.Advance(p);
+ var ready=(int[])typeof(Host).GetField("pulse",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).GetValue(null);Check(ready[1]==36);
  Check(!Host.Jump(Globals.players[0],false,g,btn,g));
  }
  g.selected_index=3;
@@ -150,6 +158,9 @@ class Game {
  Globals.players[3]._hp=10;
  for(int k=0;k<300;k++) Host.Tick(g,null);
  Check(Globals.players[3]._hp==49);
+ var batch=Globals.SpriteBatch;var art=typeof(Host).Assembly.GetType("PickerArt");var hud=Activator.CreateInstance(art,batch,Globals.font);var bars=typeof(Host).Assembly.GetType("Display").GetField("Bars");
+ bars.SetValue(null,true);batch.boxes=0;art.GetMethod("Status").Invoke(hud,new object[]{4,new Vector2(40,80),50,100,0});Check(batch.boxes==3);
+ bars.SetValue(null,false);batch.boxes=0;art.GetMethod("Status").Invoke(hud,new object[]{1,new Vector2(40,80),50,100,36});Check(batch.boxes==3);
  Console.WriteLine("PASS");
  }
 }

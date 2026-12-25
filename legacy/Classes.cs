@@ -161,12 +161,13 @@ public sealed class MinerClasses
     }
     readonly string[] traits={"ARMOR   SLOWER","FAST   DOUBLE JUMP","PRECISE FIRE","EXTRA HEALING","STANDARD MINER"};
     bool gearFailed;
-    public void DrawGear(int role,object center,int scale=1)
+    public void DrawGear(int role,object center,int scale=1,int hp=0,int max=100,int pulse=0)
     {
-        if(gearFailed || role==4)return;
+        if(gearFailed || (role==4 && !Display.Bars))return;
         try {
             if(art==null)art=new PickerArt(batch.GetValue(null),font.GetValue(null));
-            art.Gear(role,center,scale);
+            if(role!=4)art.Gear(role,center,scale);
+            if(scale==1 && hp>0 && (Display.Bars || pulse>0))art.Status(role,center,hp,max,pulse);
         } catch(Exception e){gearFailed=true;Host.Log("Gear "+e);}
     }
     public void AfterDraw(object game,object time)
@@ -183,7 +184,7 @@ public sealed class MinerClasses
                 if(picker==null)
                 {
                     a.Box(420,116,440,28,0);
-                    a.Label(armory?"CLASS PACK 5   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
+                    a.Label(armory?"CLASS PACK 6   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
                     return;
                 }
                 a.Box(0,0,1280,720,0);
@@ -295,7 +296,21 @@ internal sealed class PickerArt
             white=Activator.CreateInstance(colors[0].GetType(),255,255,255);
         }
         int x=(int)(float)fx.GetValue(center),y=(int)(float)fy.GetValue(center);
-        draw.Invoke(batch,new[]{gear[role],Activator.CreateInstance(rect,x+(scale==2?2:0)+scale*dx[role],y-(scale==2?4:0)+scale*dy[role],scale*widths[role],scale*heights[role]),white});
+        draw.Invoke(batch,new[]{gear[role],Activator.CreateInstance(rect,x+(scale==2?2:0)+scale*dx[role],y+(scale==2?4:0)+scale*dy[role],scale*widths[role],scale*heights[role]),white});
+    }
+    public void Status(int role,object center,int hp,int max,int pulse){
+        int x=(int)(float)fx.GetValue(center);
+        int y=Math.Max(3,(int)(float)fy.GetValue(center)+(role==4?-16:dy[role])-8);
+        if(Display.Bars){
+            Box(x-15,y,30,5,0);
+            Box(x-14,y+1,28,3,3);
+            Box(x-14,y+1,Math.Max(1,Math.Min(28,(28*hp+max-1)/max)),3,hp*4<=max?7:hp*2<=max?2:5);
+        }
+        if(pulse>0){
+            int h=Math.Max(1,y+(Display.Bars?-6:0)-(36-pulse)/9);
+            Box(x-1,h,3,2,6);
+            Box(x-3,h+2,2,2,6);Box(x+2,h+2,2,2,6);
+        }
     }
     public void Begin(){begin.Invoke(batch,null);}
     public void End(){end.Invoke(batch,null);}

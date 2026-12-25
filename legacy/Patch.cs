@@ -36,6 +36,29 @@ class Patch
         {
             var game = module.GetType("FarseerPhysics.SamplesFramework.FarseerPhysicsGame");
             var input=module.GetType("FarseerPhysics.SamplesFramework.InputHelper");
+            Func<string,MethodReference> present=n=>module.ImportReference(typeof(Presentation).GetMethod(n));
+            var render=module.GetType("FarseerPhysics.SamplesFramework.ScreenManager").Methods.Single(m=>m.Name=="Draw");
+            var ri=render.Body.GetILProcessor();
+            // After transition textures have been rendered, start the fixed-size scene before Clear.
+            var black=render.Body.Instructions.Single(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_Black");
+            ri.InsertBefore(black,ri.Create(OpCodes.Call,present("Scene")));
+            foreach(var i in render.Body.Instructions.Where(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name.StartsWith("get_BackBuffer")).ToArray()){
+                var n=((MethodReference)i.Operand).Name;
+                if(n=="get_BackBufferWidth" || n=="get_BackBufferHeight")
+                    ri.InsertAfter(i,ri.Create(OpCodes.Call,present(n.Substring(14))));
+            }
+            foreach(var m in input.Methods.Where(m=>m.Name=="get_virtual_state" || m.Name=="Fix_Mouse")){
+                var b=m.Body.GetILProcessor();
+                foreach(var x in m.Body.Instructions.ToArray()){
+                    var method=x.Operand as MethodReference;
+                    if(method!=null && method.DeclaringType.Name=="MouseState" && (method.Name=="get_X" || method.Name=="get_Y"))
+                        b.InsertAfter(x,b.Create(OpCodes.Call,present(method.Name.Substring(4))));
+                    if(m.Name=="Fix_Mouse" && x.OpCode==OpCodes.Conv_I4)
+                        b.InsertAfter(x,b.Create(OpCodes.Call,present(x.Previous.Operand is FieldReference && ((FieldReference)x.Previous.Operand).Name=="X"?"OutX":"OutY")));
+                }
+                foreach(var x in m.Body.Instructions.Where(i=>i.OpCode.OperandType==OperandType.ShortInlineBrTarget))
+                    x.OpCode=(OpCode)typeof(OpCodes).GetFields().Single(f=>f.FieldType==typeof(OpCode) && ((OpCode)f.GetValue(null)).Name==x.OpCode.Name.Substring(0,x.OpCode.Name.Length-2)).GetValue(null);
+            }
             var update=input.Methods.Single(m=>m.Name=="Update");
             var original=(MethodReference)update.Body.Instructions.First(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="GetState").Operand;
             var wrapper=new MethodDefinition("ReadController",MethodAttributes.Private|MethodAttributes.Static,original.ReturnType);
@@ -57,6 +80,21 @@ class Patch
             u.InsertBefore(store,u.Create(OpCodes.Ldloc_0));
             u.InsertBefore(store,u.Create(OpCodes.Call,module.ImportReference(typeof(Pads).GetMethod("Connected"))));
             var weapon=module.GetType("FarseerPhysics.Weapon");
+            // The native bomb collision shape and origin depend on the texture name.
+            var bombCheck=weapon.Methods.Single(m=>m.Name==".ctor").Body.Instructions.Single(i=>i.Offset==482);
+            if(((MethodReference)bombCheck.Operand).Name!="op_Equality")throw new InvalidDataException("bomb check");
+            bombCheck.Operand=Hook(module,"IsBomb");
+            foreach(var type in module.Types.Where(v=>v.Name=="Camera2D" || v.Name=="BackgroundScreen" || v.Name=="InputHelper"))
+            foreach(var m in type.Methods.Where(v=>v.HasBody)){
+                var b=m.Body.GetILProcessor();
+                foreach(var x in m.Body.Instructions.Where(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_Viewport").ToArray()){
+                    var n=x.Next;
+                    var vt=((MethodReference)x.Operand).ReturnType;
+                    b.InsertBefore(n,b.Create(OpCodes.Box,vt));
+                    b.InsertBefore(n,b.Create(OpCodes.Call,present("LogicalViewport")));
+                    b.InsertBefore(n,b.Create(OpCodes.Unbox_Any,vt));
+                }
+            }
             var add=weapon.Methods.Single(m=>m.Name=="add_bullet");
             var fuse=add.Body.Instructions.Single(x=>x.Offset==494);
             var a=add.Body.GetILProcessor();

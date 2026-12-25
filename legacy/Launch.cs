@@ -41,7 +41,7 @@ class Launch
             Directory.CreateDirectory(dir);
             int mode=0;
             if(!verify){
-                Display.Log("=== Legacy Class Pack 5 launcher ===");
+                Display.Log("=== Legacy Class Pack 6 launcher ===");
                 mode=Display.Choose();
                 if(mode<0)return 0;
             }
@@ -50,6 +50,7 @@ class Launch
             var start=new ProcessStartInfo(Path.Combine(dir,"Miner Warfare.exe"));
             start.WorkingDirectory=dir;
             start.UseShellExecute=false;
+            start.EnvironmentVariables["MW_BARS"]=Display.Bars?"1":"0";
             start.EnvironmentVariables["MW_LEGACY_DISPLAY"]=mode.ToString();
             Display.Log("Extraction complete. Starting game");
             using(var game=Process.Start(start)){

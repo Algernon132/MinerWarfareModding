@@ -32,7 +32,7 @@ public static class Host
     }
     public static void Start(object game)
     {
-        Log("Legacy 5 game constructor "+game.GetType().FullName);
+        Log("Legacy 6 game constructor "+game.GetType().FullName);
         AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){Log("Unhandled "+e.ExceptionObject);};
         mod.Start(game);
         picks=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
@@ -51,7 +51,7 @@ public static class Host
                 Gun("BoomStick", "Switchback", 5, 14, 15, 22, 53),
                 Gun("Spread", "Dust Devil", 6, 17, 14, 36, 66),
                 Gun("Ghost", "Slipstream", 1, 2, 10, 28, 78),
-                Gun("Rampage", "Crosswind", 8, 23, 10, 50, 72),
+                Gun("Rampage", "Crosswind", 7, 23, 12, 44, 72),
                 Gun("Ricochet", "Pinball", 8, 13, 29, 19, 48),
                 Gun("Flintlock", "Plumb Line", 1, 0, 13, 35, 87),
                 Gun("Assault", "Twin Sight", 2, 1, 12, 26, 91),
@@ -82,6 +82,10 @@ public static class Host
         Fields.Set(a,"explosionPower",power);
         Fields.Set(a,"life",life);
         Fields.Set(a,"special",Enum.ToObject(Fields.Get<object>(a,"special").GetType(),special));
+        if(name=="Holy Hand Grenade"){
+            Fields.Set(gun,"texFileName","HolyBelt");
+            Fields.Set(a,"texFileName","HolyOrb");
+        }
         if(source=="Shuriken"){
             Fields.Set(a,"texFileName","ScoutKnife");
             Fields.Set(a,"frame_duration",(short)0);
@@ -151,6 +155,9 @@ public static class Host
         }
         return gun;
     }
+    public static bool IsBomb(string texture,string bomb){
+        return texture==bomb || texture=="HolyOrb";
+    }
     public static short Terrain(short stock,object weapon){
         string n=Fields.Get<string>(Fields.Get<object>(weapon,"data"),"name");
         if(n=="Bore Charge")return 90;
@@ -178,14 +185,14 @@ public static class Host
     {
         if(!tried){tried=true;
             Log("First update");
-            try{Display.Apply(game);}catch(Exception e){Log("Display failure "+e);}
+            try{Display.Configure=Presentation.Configure;Display.Apply(game);}catch(Exception e){Log("Display failure "+e);}
             try{Init();}catch(Exception e){Log(e.ToString());}}
         mod.AfterUpdate(game,time);
     }
     static bool drawn;
     public static void Frame(object game,object time){
         if(!drawn){drawn=true;Log("First draw");}
-        mod.AfterDraw(game,time);
+        mod.AfterDraw(game,time);Presentation.Finish();
     }
     public static void Player(object player){
         int index=Fields.Get<int>(player,"index");
@@ -210,13 +217,15 @@ public static class Host
         return gun;
     }
     public static void ScoreGear(int slot,object center){mod.DrawGear(picks[slot],center,2);}
+    static readonly int[] pulse=new int[8];
     static readonly int[] cooldown=new int[8];
     public static void Advance(object player){
         int i=Fields.Get<int>(player,"index");
-        if(cooldown[i]>0)cooldown[i]--;
+        if(pulse[i]>0)pulse[i]--;
+        if(cooldown[i]>0 && --cooldown[i]==0)pulse[i]=36;
     }
     static readonly bool[] used=new bool[8];
-    public static void ResetAir(object player){int i=Fields.Get<int>(player,"index");used[i]=false;cooldown[i]=0;}
+    public static void ResetAir(object player){int i=Fields.Get<int>(player,"index");used[i]=false;cooldown[i]=pulse[i]=0;}
     public static bool Jump(object player,bool ground,object input,int button,object body)
     {
         int slot=Fields.Get<int>(player,"index");
@@ -227,14 +236,16 @@ public static class Host
         if(!pressed(button) && !(button==4096 && pressed(8388608)))return false;
         var velocity=body.GetType().GetProperty("LinearVelocity");
         object v=velocity.GetValue(body,null);
-        Fields.Set(v,"Y",0f);
+        // Apply half the capped takeoff velocity, preserving horizontal movement.
+        Fields.Set(v,"Y",-14f);
         velocity.SetValue(body,v,null);
-        Fields.Set(player,"player_jump_impulse",60f);
+        Fields.Set(player,"player_jump_impulse",0f);
         cooldown[slot]=300;used[slot]=true;
         return true;
     }
     public static void Gear(object player,object center)
     {
-        mod.DrawGear(picks[Fields.Get<int>(player,"index")],center);
+        int i=Fields.Get<int>(player,"index");
+        mod.DrawGear(picks[i],center,1,Fields.Get<int>(player,"_hp"),picks[i]==0?150:100,pulse[i]);
     }
 }

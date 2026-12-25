@@ -4,8 +4,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.colors import HexColor
 import csv,math
 for t,n in [('b','Sans-Bold'),('r','Sans'),('m','SansMono-Bold')]:fm.registerFont(TTFont(t,'/usr/share/fonts/truetype/dejavu/DejaVu'+n+'.ttf'))
-c=Canvas('MinerWarfare-Field-Guide-v5.pdf',pagesize=(612,792))
-c.setTitle('Miner Warfare Legacy  /  Class Pack 5 field guide')
+c=Canvas('MinerWarfare-Field-Guide-v6.pdf',pagesize=(612,792))
+c.setTitle('Miner Warfare Legacy  /  Class Pack 6 field guide')
 rows=list(csv.reader(open('Weapons.csv')))
 white='#f1f6f9';muted='#aec2d5';navy='#0b131e';panel='#142333';gold='#ffcb57'
 colors=['#ff954b','#36e6dc','#cb99ff',gold]
@@ -16,7 +16,7 @@ def label(x,y,t,size=10,col=white,f='r',limit=550):
  c.setFillColor(HexColor(col));c.setFont(f,size);c.drawString(x,792-y,t)
 def page(i,col):
  box(0,0,612,792,navy);box(0,0,612,6,col)
- label(34,33,'MINER WARFARE   /   LEGACY',9,col,'m');label(439,33,'CLASS PACK 5    0%d / 05'%i,9,muted,'m')
+ label(34,33,'MINER WARFARE   /   LEGACY',9,col,'m');label(439,33,'CLASS PACK 6    0%d / 05'%i,9,muted,'m')
  box(34,747,544,1,panel)
 def pic(i,x,y,s):c.drawImage('art/class%d.png'%i,x,792-y-s,s,s)
 page(1,gold)
@@ -39,11 +39,12 @@ label(34,602,'Tier 2 offers two primary weapons and one belt explosive at 1 in 1
 label(34,621,'Gold chests always give gold. Class gear stays visible during the tally.',11)
 for i,(a,b) in enumerate([('Keyboard','A / D to cycle, Space to confirm, Esc to go back.'),('DualSense','Left / right to cycle, Cross to confirm, Circle to go back.'),('Shared input','Choose each miner in turn. Both can use the same class.')]):
  label(34,661+i*25,a,11,gold,'b');label(159,661+i*25,b,11)
+label(34,736,'Launcher options include health bars and two fullscreen modes that preserve 16:9.',10,muted)
 label(34,770,'If the controller moves the mouse, exit Steam before launching.',10,muted)
 c.showPage()
 bio=[
 ['150 HP and a slower stride. Your pickaxe deals 40%','more damage to blocks and players. Armor returns a','quarter of nonlethal HP loss, rounded down.'],
-['Press jump again in midair for half the normal jump','impulse. Land and wait until five seconds have passed','since the last air jump to use it again.'],
+['Press jump again for half the usual upward speed.','Land and wait until five seconds have passed','since the last air jump. A blue chevron marks recharge.'],
 ['Take the high ground. Twin Sight and Split Lens pass','through walls without damaging them. Aim at the','tunnel behind the wall to catch a retreating miner.'],
 ['Self-healing adds 39 HP every five seconds on average,','up 30% from v4. Dawn Pulse and Supernova send rings','of golden shots through walls in every direction.']]
 belt=['A wide blast deals up to 70 damage to terrain and 35 to miners.','Fast, straight throws stick after a short delay and explode in a small area.','Throw once. Press again to detonate, even in flight. Swapping it out cancels it.','A short fuse leads to a blast with double damage against players.']
