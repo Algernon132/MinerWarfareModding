@@ -32,6 +32,20 @@ namespace MinerMods
         {
             Find(obj.GetType(), name, BindingFlags.Instance).SetValue(obj, value);
         }
+        internal static void Register(IList pool)
+        {
+            var type = pool.GetType().GetGenericArguments()[0];
+            var catalog = (IList)Find(type, "allWeapons", BindingFlags.Static).GetValue(null);
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (object item in catalog) names.Add(Get<string>(item, "name"));
+            foreach (object item in pool)
+            {
+                string name = Get<string>(item, "name");
+                if (String.IsNullOrWhiteSpace(name)) throw new InvalidOperationException("Missing weapon name");
+                if (names.Add(name)) catalog.Add(item);
+            }
+        }
+
         // Reading a static WeaponData struct boxes a fresh copy.
         public static object Variant(IList pool, string template, string name)
         {
@@ -99,6 +113,7 @@ namespace MinerMods
                     mod.CratePool(tier, weapons);
                     if (snapshot.Count > 0 && weapons.Count == 0)
                         throw new InvalidOperationException("Empty crate pool");
+                    Fields.Register(weapons);
                 }
                 catch (Exception e)
                 {
