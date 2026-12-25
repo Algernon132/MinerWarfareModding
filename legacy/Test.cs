@@ -1,0 +1,101 @@
+// Headless fixtures for the class pack. Compile as "Miner Warfare.exe" in isolation.
+using System;
+using System.Collections.Generic;
+using FarseerPhysics;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+namespace FarseerPhysics.SamplesFramework {
+ public abstract class GameScreen {public bool IsPopup{get;protected set;}}
+}
+namespace Microsoft.Xna.Framework {
+ public struct Vector2 {public float X,Y; public Vector2(float x,float y){X=x;Y=y;}}
+ public struct Color {public Color(int r,int g,int b){}}
+ public struct Rectangle {public Rectangle(int x,int y,int w,int h){}}
+ namespace Graphics {
+ public enum SpriteEffects {None}
+ public class Texture2D {public Texture2D(object d,int w,int h){} public void SetData<T>(T[] data){}}
+ }
+}
+namespace FarseerPhysics {
+ public class Fixture { public Fixture Body{get{return this;}} public object UserData{get;set;} }
+ public class Contact{}
+ public delegate bool Handler(Fixture a,Fixture b,Contact c);
+ public class Player { public int index,_hp=80; public float player_acc_x,player_jump_impulse; }
+ public class Crate {public int[] props=new[]{0,0};}
+ public struct WeaponData {
+ public static List<WeaponData> allWeapons=new List<WeaponData>{new WeaponData{name="Base"}};
+ public string name; public int manyshot,accuracyDeg,rec_time,clipCapacity; public float exitSpeed;
+ public static WeaponData Mini,BoomStick,GlockParty,Spread,Gauss,Assault,Photon,Mirrow;
+ }
+ public static class Globals {
+ public static bool[] joined={true,true,false,false},ready=new bool[4],double_mode={true,false,false,false};
+ public static Batch SpriteBatch=new Batch(); public static Font font=new Font();
+ public static Player[] players=new Player[8];
+ public static string last;
+ public static Handler collect_crate=delegate(Fixture a,Fixture b,Contact c){last=WeaponData.allWeapons[0].name;return false;};
+ }
+}
+public class Font {public Vector2 MeasureString(string s){return new Vector2(s.Length*12,20);}}
+public class Batch {
+ public object GraphicsDevice{get{return this;}}
+ public string Text="";
+ public void Begin(){Text="";} public void End(){}
+ public void Draw(Texture2D t,Rectangle r,Color c){}
+ public void DrawString(Font f,string s,Vector2 p,Color c,float a,Vector2 o,float scale,SpriteEffects e,float z){Text+=s;}
+}
+class LobbyScreen {public int timer=180,title_mode=0;}
+enum Button {None}
+class Game {
+ public Game ScreenManager{get{return this;}}
+ public Game _input;
+ public List<object> _screens=new List<object>{new LobbyScreen()};
+ public bool[] Connected_Pads={true,true,true,true};
+ public int selected_index=3;
+ int[] buttons=new int[4];
+ public bool IsNewButtonPress(Button b){return buttons[selected_index]==(int)b;}
+ public void AddScreen(object s){_screens.Add(s);}
+ public void RemoveScreen(object s){_screens.Remove(s);}
+ void Step(int a=0,int b=0){
+ buttons[0]=a;buttons[1]=b;
+ Host.Tick(this,null);Host.Frame(this,null);
+ Check(selected_index==3);
+ }
+ static void Check(bool ok){if(!ok)throw new Exception("Failed "+Globals.SpriteBatch.Text);}
+ static void Main(){
+ var g=new Game();g._input=g;
+ Host.Start(g);g.Step();
+ Check(Globals.SpriteBatch.Text.Contains("CLASS PACK"));
+ Globals.ready[0]=true;g.Step();Check(g._screens.Count==1);
+ Globals.ready[1]=true;g.Step(4096,4096);
+ Check(g._screens.Count==2 && Globals.SpriteBatch.Text.Contains("CHOOSE YOUR CLASS"));
+ g.Step(32); Check(!Globals.ready[0] && g._screens.Count==1);
+ Globals.ready[0]=Globals.ready[1]=true;g.Step();
+ g.Connected_Pads[1]=false;g.Step();Check(g._screens.Count==1 && !Globals.ready[1]);
+ g.Connected_Pads[1]=Globals.ready[0]=Globals.ready[1]=true;g.Step();
+ g.Step(1073741824,4);g.Step(4096,4096);
+ Check(g._screens.Count==2 && Globals.SpriteBatch.Text.Contains("PLAYER 5"));
+ g.Step(2097152);g.Step(4096);g.Step();
+ var roles=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
+ Check(roles[0]==1 && roles[1]==0 && roles[4]==3 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).timer==180);
+ for(int i=0;i<8;i++) roles[i]=i%4;
+ g._screens.Clear();g._screens.Add(new MyGameScreen());g.Step();
+ var seen=new HashSet<string>();
+ for(int i=0;i<8;i++){
+ var p=Globals.players[i]=new Player{index=i}; Host.Player(p);
+ var personal=new HashSet<string>();
+ for(int j=0;j<100;j++){
+ Globals.last=((WeaponData)Host.Drop(WeaponData.allWeapons[0],p)).name;
+ Check(WeaponData.allWeapons[0].name=="Base");
+ seen.Add(Globals.last); personal.Add(Globals.last);
+ }
+ Console.WriteLine(i+" "+string.Join(", ",personal));
+ Check(personal.Count==2);
+ }
+ Check(seen.Count==8);
+ Host.Tick(g,null);Globals.players[0]._hp=60;Host.Tick(g,null);Check(Globals.players[0]._hp==65);
+ for(int k=0;k<60;k++) Host.Tick(g,null);
+ Check(Globals.players[3]._hp==86);
+ Console.WriteLine("PASS");
+ }
+}
+class MyGameScreen{}
