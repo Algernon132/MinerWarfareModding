@@ -1,0 +1,165 @@
+{
+  "coordinateSystem": "relative to original player center, unscaled native pixels; draw with point sampling and no tint",
+  "options": [
+    {
+      "id": "H1",
+      "role": "Heavy",
+      "name": "Steel headlamp",
+      "file": "H1.png",
+      "width": 31,
+      "height": 21,
+      "offsetX": -16,
+      "offsetY": -32
+    },
+    {
+      "id": "H2",
+      "role": "Heavy",
+      "name": "Copper hardhat",
+      "file": "H2.png",
+      "width": 30,
+      "height": 22,
+      "offsetX": -15,
+      "offsetY": -33
+    },
+    {
+      "id": "H3",
+      "role": "Heavy",
+      "name": "Safety visor",
+      "file": "H3.png",
+      "width": 33,
+      "height": 23,
+      "offsetX": -17,
+      "offsetY": -33
+    },
+    {
+      "id": "H4",
+      "role": "Heavy",
+      "name": "Iron crown",
+      "file": "H4.png",
+      "width": 30,
+      "height": 25,
+      "offsetX": -15,
+      "offsetY": -36
+    },
+    {
+      "id": "S1",
+      "role": "Scout",
+      "name": "Flight goggles",
+      "file": "S1.png",
+      "width": 30,
+      "height": 25,
+      "offsetX": -15,
+      "offsetY": -21
+    },
+    {
+      "id": "S2",
+      "role": "Scout",
+      "name": "Rotor cap",
+      "file": "S2.png",
+      "width": 28,
+      "height": 23,
+      "offsetX": -14,
+      "offsetY": -34
+    },
+    {
+      "id": "S3",
+      "role": "Scout",
+      "name": "Lightning cap",
+      "file": "S3.png",
+      "width": 30,
+      "height": 16,
+      "offsetX": -15,
+      "offsetY": -27
+    },
+    {
+      "id": "S4",
+      "role": "Scout",
+      "name": "Winged headband",
+      "file": "S4.png",
+      "width": 33,
+      "height": 15,
+      "offsetX": -17,
+      "offsetY": -23
+    },
+    {
+      "id": "N1",
+      "role": "Sniper",
+      "name": "Shadow hood",
+      "file": "N1.png",
+      "width": 31,
+      "height": 31,
+      "offsetX": -16,
+      "offsetY": -36
+    },
+    {
+      "id": "N2",
+      "role": "Sniper",
+      "name": "Recon beret",
+      "file": "N2.png",
+      "width": 30,
+      "height": 22,
+      "offsetX": -15,
+      "offsetY": -30
+    },
+    {
+      "id": "N3",
+      "role": "Sniper",
+      "name": "Marksman hat",
+      "file": "N3.png",
+      "width": 34,
+      "height": 19,
+      "offsetX": -17,
+      "offsetY": -27
+    },
+    {
+      "id": "N4",
+      "role": "Sniper",
+      "name": "Tactical headset",
+      "file": "N4.png",
+      "width": 29,
+      "height": 20,
+      "offsetX": -15,
+      "offsetY": -26
+    },
+    {
+      "id": "C1",
+      "role": "Cleric",
+      "name": "Halo cowl",
+      "file": "C1.png",
+      "width": 30,
+      "height": 32,
+      "offsetX": -15,
+      "offsetY": -39
+    },
+    {
+      "id": "C2",
+      "role": "Cleric",
+      "name": "Golden mitre",
+      "file": "C2.png",
+      "width": 25,
+      "height": 26,
+      "offsetX": -13,
+      "offsetY": -37
+    },
+    {
+      "id": "C3",
+      "role": "Cleric",
+      "name": "Sunburst hood",
+      "file": "C3.png",
+      "width": 30,
+      "height": 22,
+      "offsetX": -15,
+      "offsetY": -28
+    },
+    {
+      "id": "C4",
+      "role": "Cleric",
+      "name": "Royal cowl",
+      "file": "C4.png",
+      "width": 29,
+      "height": 28,
+      "offsetX": -15,
+      "offsetY": -34
+    }
+  ]
+}
