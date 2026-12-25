@@ -2,11 +2,21 @@
 
 This branch's legacy directory targets the ModDB MW1.0.5 installer only. It uses the original 2012 game and content, with no Steam, ClickOnce, or external Mods folder. The upstream Steam project on main remains separate.
 
-Launch MinerWarfare-Legacy-v8.exe on Windows with .NET Framework 4.x and the Microsoft XNA Framework 4.0 runtime installed. Each launch extracts a private run directory in %LOCALAPPDATA%\MinerWarfareLegacy, waits for the game to exit and removes that directory after a normal run. Legacy.log stays in the parent folder. Settings or files created in the temporary game directory will not persist. The --extract switch keeps a fresh run directory for troubleshooting without launching the game.
+Launch MinerWarfare-Legacy-v9.exe on Windows with .NET Framework 4.x and the Microsoft XNA Framework 4.0 runtime installed. Each launch extracts a private run directory in %LOCALAPPDATA%\MinerWarfareLegacy, waits for the game to exit and removes that directory after a normal run. Legacy.log stays in the parent folder. Settings or files created in the temporary game directory will not persist. The --extract switch keeps a fresh run directory for troubleshooting without launching the game.
 
 Choose Windowed, Fullscreen or Borderless windowed at launch, then Play. Display.txt remembers the selection under %LOCALAPPDATA%\MinerWarfareLegacy. Both fullscreen modes use the monitor resolution and a centered 16:9 point-sampled 1280×720 scene. Mouse coordinates are mapped to the visible play area. The health bar checkbox defaults off and persists across launches. A cyan chevron flashes for 36 updates when the Scout cooldown ends. Reopen the launcher to change modes or use Open log. The log records launcher and game startup, display mode, screen changes, readiness, picker events, class assignments, drops and errors. Look for StartScreen or VictoryScreen with lobby=True. These are LobbyScreen subclasses with private fields on the base class.
 
 Ready up in the regular lobby. Cycle with A/D or the left stick, confirm with Space or controller A, and return with Esc or B. Pick twice for a split input. For the original four specialists, a weapon chest keeps the original roll 75% of the time. The other 25% splits evenly between the class variants in the same tier. Weapons.csv records the tuning in class, tier, template, name, projectiles, spread half-angle, recovery ticks, capacity, speed and tactic order. Host.cs contains the corresponding runtime values. Press jump again while airborne as Scout. The second jump resets vertical speed and preserves horizontal movement. Class gear draws over each player's original color. Gold pickups remain on the original branch. The legacy lobby has no Steam costume picker.
+
+## Class Pack 9
+
+The launcher remembers Expanded roster in ExpandedRoster.on. It defaults off. Classic keeps the previous classes and weapon pools with two shared changes. Jackpot replaces Moon Cheese with a 48 base damage blast and a half-second stun on nearby opponents within nine tiles. Sniper automatically uses the piercing laser at 55% opacity.
+
+Expanded adds six classes and 62 weapons. Shift.cs contains the live definitions and effects. Shift.json supplies field guide copy. IDs 51–92 are class items, 93–107 are shared primaries, and 108–112 are shared belts. Weapon chests retain the previous slot roll and Wildcard keeps exclusive drops. Random includes all 13 choices. Hold and release Last Word or Capacitor to charge, release then tap Switchyard to turn, and use Recall Beacon twice to plant and return.
+
+Expanded replaces 4% of non-gold chests with purple buff chests. Each chooses a missing buff first, refreshing one when all three are active. Haste gives 30% more acceleration and speed, Armor absorbs one third of damage rounded down, and Regen grants 5 HP per second. Separate icons show remaining time for 720 active ticks. Respawning clears buffs. Each map replaces 1–10 distinct destructible dirt tiles with 90 HP diamond tiles. Each drops ten coins in place of the normal random single coin roll.
+
+Run the fixture once normally and again with MW_EXPANDED=1. The latter exercises all 62 attack paths and six passives, rare chest rewards, expiry, and diamond yields. Real match timing, collision response and rendering still require a Windows playtest.
 
 ## Class Pack 8
 
@@ -18,9 +28,9 @@ Run guide.py payload with Python, Pillow, ReportLab and DejaVu fonts after build
 
 ## v8 balance and display
 
-Select Random (left of Heavy) to roll once on confirmation from all seven choices including Default. Enable the Sniper laser in the launcher for a dotted red line on any equipped Ghost-special weapon. The shared screen makes the line visible to everyone. Weapon and belt art now uses premultiplied alpha.
+Select Random (left of Heavy) to roll once on confirmation from all enabled choices including Default. Sniper automatically gets a translucent dotted laser on piercing weapons and Tunnel Borer. The shared screen makes the line visible to everyone. Weapon and belt art now uses premultiplied alpha.
 
-Cleric gets 20% extra base damage on every damaging weapon, including general weapons and melee. Junker’s eight signature items get 20% more damage. Both bonuses round to whole damage. The Cleric upward speed cap is multiplied by sqrt(1.2) for approximately 20% extra jump height. Black Hole and Time Out double their effect area. Time Out stuns for 84 ticks. Moon Cheese deals 36 base damage. U Turn, Skip Beat and Paper Storm move at 75% speed for 75% nominal range with the same flight time. Paper Storm has 8 uses and Clockwork has 10.
+Cleric gets 20% extra base damage on every damaging weapon, including general weapons and melee. Junker’s eight signature items get 20% more damage. Both bonuses round to whole damage. The Cleric upward speed cap is multiplied by sqrt(1.2) for approximately 20% extra jump height. Black Hole and Time Out double their effect area. Time Out stuns for 84 ticks. Jackpot replaces Moon Cheese. U Turn, Skip Beat and Paper Storm move at 75% speed for 75% nominal range with the same flight time. Paper Storm has 8 uses and Clockwork has 10.
 
 ## New gear and rules
 
@@ -52,7 +62,7 @@ Work in an empty scratch directory. Use the legacy sources only. Supply your own
 2. Run these commands with the compiler and Python on PATH and Mono.Cecil.dll beside the sources. Patch.exe only accepts the original game hash and rewrites the scratch copy.
 
 ```bat
-csc /target:library /out:LegacyClasses.dll /reference:"payload\Miner Warfare.exe" Classes.cs Arcade.cs Host.cs Pads.cs Presentation.cs Display.cs /r:System.Drawing.dll /r:System.Windows.Forms.dll
+csc /target:library /out:LegacyClasses.dll /reference:"payload\Miner Warfare.exe" Classes.cs Arcade.cs Shift.cs Host.cs Pads.cs Presentation.cs Display.cs /r:System.Drawing.dll /r:System.Windows.Forms.dll
 csc /out:Patch.exe /reference:LegacyClasses.dll /reference:Mono.Cecil.dll Patch.cs
 Patch.exe payload
 copy LegacyClasses.dll payload\
@@ -65,7 +75,7 @@ copy SDL2.dll payload\
 python knife.py payload
 python art7.py payload
 python pack.py payload
-csc /platform:x86 /target:winexe /win32icon:payload\Game.ico /resource:game.gz,game.gz /out:MinerWarfare-Legacy-v8.exe Launch.cs Display.cs /r:System.Drawing.dll /r:System.Windows.Forms.dll
+csc /platform:x86 /target:winexe /win32icon:payload\Game.ico /resource:game.gz,game.gz /out:MinerWarfare-Legacy-v9.exe Launch.cs Display.cs /r:System.Drawing.dll /r:System.Windows.Forms.dll
 ```
 
 Compile Test.cs with a System.Drawing reference separately as Miner Warfare.exe in a test directory with a reference to LegacyClasses.dll and that DLL alongside it. It uses simulated lobby, player, and graphics types. Real XNA rendering, audio and input require testing on Windows.

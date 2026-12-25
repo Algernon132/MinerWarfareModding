@@ -253,6 +253,68 @@ class Patch
             il.InsertBefore(next,il.Create(OpCodes.Ldloc,tier));
             il.InsertBefore(next,il.Create(OpCodes.Call,Hook(module,"Drop")));
             il.InsertBefore(next,il.Create(OpCodes.Unbox_Any,data));
+            // V9 offsets refer to the supported original game only.
+            var world=module.Types.Single(t=>t.Name=="MyGameScreen");
+            var globals=module.GetType("FarseerPhysics.Globals");
+            Action<MethodDefinition,int,string> inject=(m,offset,hook)=>{
+                var b=m.Body.GetILProcessor();
+                b.InsertBefore(m.Body.Instructions.First(x=>x.Offset==offset),b.Create(OpCodes.Call,Hook(module,hook)));
+            };
+            inject(world.Methods.Single(m=>m.Name=="LoadContent"),712,"Seed");
+            inject(world.Methods.Single(m=>m.Name=="Update"),545,"StepWorld");
+            inject(world.Methods.Single(m=>m.Name=="Draw"),309,"PaintWorld");
+            var mint=globals.Methods.Single(m=>m.Name=="create_coin");
+            var mb=mint.Body.GetILProcessor();var coinAdd=mint.Body.Instructions.Single(x=>x.Offset==340);
+            mb.InsertBefore(coinAdd,mb.Create(OpCodes.Dup));mb.InsertBefore(coinAdd,mb.Create(OpCodes.Call,Hook(module,"Coin")));
+            a.InsertBefore(fuse,a.Create(OpCodes.Ldloc_1));a.InsertBefore(fuse,a.Create(OpCodes.Call,Hook(module,"Grenade")));
+            var crate=globals.Methods.Single(m=>m.Name=="create_crate");
+            var cb=crate.Body.GetILProcessor();var ready=crate.Body.Instructions.Single(x=>x.Offset==170);
+            cb.InsertBefore(ready,cb.Create(OpCodes.Dup));
+            cb.InsertBefore(ready,cb.Create(OpCodes.Call,Hook(module,"Chest")));
+            // Reuse the game's normal opening animation and floating reward text.
+            var props=collect.Body.Instructions.Single(x=>x.Offset==122);
+            il.InsertBefore(props,il.Create(OpCodes.Dup));
+            il.InsertBefore(props,il.Create(OpCodes.Ldloc_0));
+            il.InsertBefore(props,il.Create(OpCodes.Call,Hook(module,"Reward")));
+            il.InsertBefore(props,il.Create(OpCodes.Stloc_1));
+            il.InsertBefore(props,il.Create(OpCodes.Ldloc_1));
+            il.InsertBefore(props,il.Create(OpCodes.Brfalse,props));
+            il.InsertBefore(props,il.Create(OpCodes.Pop));
+            il.InsertBefore(props,il.Create(OpCodes.Br,collect.Body.Instructions.Single(x=>x.Offset==156)));
+            var dig=globals.Methods.Single(m=>m.Name=="damage_grid");
+            var di=dig.Body.GetILProcessor();var coin=dig.Body.Instructions.Single(x=>x.Offset==222);
+            var firstDig=di.Create(OpCodes.Ldarg_0);
+            dig.Body.Instructions.Single(x=>x.Offset==96).Operand=firstDig;
+            di.InsertBefore(coin,firstDig);di.InsertBefore(coin,di.Create(OpCodes.Ldarg_1));
+            di.InsertBefore(coin,di.Create(OpCodes.Call,Hook(module,"Mined")));
+            di.InsertBefore(coin,di.Create(OpCodes.Brfalse,coin));di.InsertBefore(coin,di.Create(OpCodes.Ret));
+            var bullets=weapon.Methods.Single(m=>m.Name=="update_bullets");
+            var bi=bullets.Body.GetILProcessor();
+            foreach(var x in bullets.Body.Instructions.Where(i=>i.Offset==310||i.Offset==1005).ToArray()){
+                bi.InsertBefore(x,bi.Create(OpCodes.Ldarg_0));
+                bi.InsertBefore(x,bi.Create(OpCodes.Call,Hook(module,"Digger")));
+                bi.InsertAfter(x,bi.Create(OpCodes.Call,Hook(module,"EndDig")));
+            }
+            var sub=bullets.Body.Instructions.Single(x=>x.Offset==802);
+            bi.InsertBefore(sub,bi.Create(OpCodes.Ldarg_0));bi.InsertBefore(sub,bi.Create(OpCodes.Ldloc,bullets.Body.Variables[6]));
+            bi.InsertBefore(sub,bi.Create(OpCodes.Call,Hook(module,"Guard")));
+            var hp=player.Methods.Single(m=>m.Name=="set_hp");
+            var hi=hp.Body.GetILProcessor();var top=hp.Body.Instructions.First();
+            hi.InsertBefore(top,hi.Create(OpCodes.Ldarg_0));hi.InsertBefore(top,hi.Create(OpCodes.Ldarg_1));
+            hi.InsertBefore(top,hi.Create(OpCodes.Call,Hook(module,"Armor")));hi.InsertBefore(top,hi.Create(OpCodes.Starg,hp.Parameters[0]));
+            var stop=weapon.Methods.Single(m=>m.Name=="stop_shooting");
+            var si=stop.Body.GetILProcessor();var st=stop.Body.Instructions.First();
+            si.InsertBefore(st,si.Create(OpCodes.Ldarg_0));si.InsertBefore(st,si.Create(OpCodes.Call,Hook(module,"Release")));
+            foreach(var m in globals.NestedTypes.SelectMany(t=>t.Methods).Where(m=>m.Name.StartsWith("<create_coin>") && m.HasBody)){
+                var b=m.Body.GetILProcessor();
+                foreach(var x in m.Body.Instructions.Where(i=>i.OpCode==OpCodes.Stfld && ((FieldReference)i.Operand).Name=="money").ToArray()){
+                    var dup=x.Previous.Previous.Previous.Previous;
+                    b.InsertBefore(dup,b.Create(OpCodes.Dup));b.InsertBefore(dup,b.Create(OpCodes.Call,Hook(module,"Rich")));
+                }
+            }
+            foreach(var m in new[]{dig,collect,crate,bullets,world.Methods.Single(z=>z.Name=="Update"),world.Methods.Single(z=>z.Name=="Draw"),world.Methods.Single(z=>z.Name=="LoadContent")}.Concat(globals.NestedTypes.SelectMany(t=>t.Methods).Where(m=>m.Name.StartsWith("<create_coin>") && m.HasBody)))
+                foreach(var x in m.Body.Instructions.Where(i=>i.OpCode.OperandType==OperandType.ShortInlineBrTarget))
+                    x.OpCode=(OpCode)typeof(OpCodes).GetFields().Single(f=>f.FieldType==typeof(OpCode) && ((OpCode)f.GetValue(null)).Name==x.OpCode.Name.Substring(0,x.OpCode.Name.Length-2)).GetValue(null);
             module.Write(Path.Combine(dir,"Miner Warfare.exe"));
         }
     }

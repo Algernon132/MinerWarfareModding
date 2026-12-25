@@ -47,7 +47,7 @@ def belt(i,f,held):
  elif i==48:
   R(5,18,10,6,iron);R(6,18,6,2,brass);R(14,17,3,2,teal);R(14,22,3,2,teal);L([(11,18),(8,21),(11,21),(9,24)],ice)
  else:
-  c={26:'#a761cf',34:'#e16b37',35:'#8fa246',45:'#6e41ab',46:'#ffc647',47:'#15bece'}[i]
+  c={26:'#a761cf',34:'#e16b37',35:'#8fa246',45:'#6e41ab',46:'#e3438b',47:'#15bece'}[i]
   if i==35:
    for j in range(8):
     t=j*math.pi/4;L([(x,y),(x+round((r+3)*math.cos(t)),y+round((r+3)*math.sin(t)))],steel,2)
@@ -60,7 +60,7 @@ def belt(i,f,held):
   if i==45:
    d.ellipse((x-r-3,y-r//3,x+r+3,y+r//3),outline=a,width=2);E(x,y,r//2,ink)
   if i==46:
-   E(x,y,r-1,brass);E(x+r//3,y-r//3,r//3,'#be7324');E(x-r//3,y+r//3,r//4,'#bf7522')
+   R(x-r,y-r,2*r,2*r,pink);R(x-2,y-2,4,4,ice);R(x-r,y-r,3,3,brass);R(x+r-3,y+r-3,3,3,brass)
   if i==47:
    P([(x-r//2,y-r//2),(x+r//2,y-r//2),(x-r//2,y+r//2),(x+r//2,y+r//2)],a)
   R(x-r//2,y-r+1,2,1,ice)
@@ -157,4 +157,45 @@ for i in range(51):
   tile=belt(i,0,True)
   if i not in [25,48]:xnb('Ammo/Orb'+str(i),strip([belt(i,j,False) for j in range(3)]))
  else:tile=strip([primary(i,j) for j in range(4)])
+ xnb('Weapon/Kit'+str(i),tile)
+# Shift gear and equipment. Weapon IDs mirror AddShift.
+for j,key in enumerate(['P7','R8','W9','F10','D11','B12']):
+ start((32,24));c=[brass,teal,'#526aaf','#96dcff',red,lime][j]
+ E(16,15,12,c);R(4,12,24,9,c);R(3,18,26,4,iron);R(4,18,23,1,ice)
+ if j==0:
+  R(6,7,20,11,'#a45525');R(2,16,28,4,'#dc8a32');R(7,13,18,3,ink);E(17,14,3,brass)
+ if j==1:
+  R(6,9,20,9,'#fc8120');E(16,11,7,iron);E(16,11,5,brass);E(16,11,3,ice);L([(23,5),(28,4),(28,12)],teal,2)
+ if j==2:
+  R(4,11,24,10,steel);R(6,14,20,5,ink)
+  for v in range(8,26,4):R(v,13,2,8,steel)
+ if j==3:
+  for v in range(4,31,5):E(v,17,3,ice)
+  for v in (10,22):E(v,11,6,ink);E(v,11,5,teal);E(v-1,10,2,ice)
+ if j==4:
+  R(2,18,28,3,red);E(19,14,3,brass);P([(16,12),(10,4),(4,2),(14,2),(21,7),(20,12)],pink);R(9,12,16,4,ink)
+ if j==5:
+  R(2,11,28,3,brass);R(4,14,24,8,iron)
+  for v in range(5,28,4):R(v,14,1,8,brass)
+  R(4,17,24,1,brass);E(24,6,3,brass);R(24,3,2,7,ink)
+ finish().save(root/(key+'.png'))
+def shift(i,f):
+ start();j=i-51;c=[brass,teal,'#849afa','#94deff',red,lime,steel,pink,teal][j//7]
+ a=[red,brass,lime,teal,pink,ice,steel][j%7]
+ if i>=108 or i<93 and j%7==6:
+  R(3,19,26,3,iron);R(14,18,5,5,brass);E(9,19,6,c);R(6,16,7,7,ink)
+  for k in range(4):
+   if (i-50 if i<108 else i-99)&(1<<k):R(6+k%2*4,16+k//2*4,3,3,a)
+ elif i in (66,73,79,81,83,95):
+  y=[17,12,17,21][f];L([(5,17),(26,y)],steel,2 if i==81 else 4);R(7,12,3,10,c);R(21,y-(i%5+2),6,i%5+4,a)
+ else:
+  x=0 if f!=1 else -2;R(7+x,15,5,9,iron);R(6+x,11,13,8,c);R(8+x,12,9,2,ice)
+  R(18+x,13,8+i%4,3+i%3,steel);R(23+x,11,3,6+i%4,a)
+  for k in range(3):
+   if (j%7+1)&(1<<k):R(9+x+3*k,8-j//7%3,2,5,a)
+  R(11+x,16,6,2,ink);R(9+x,20,3,3,a)
+  if f==1:E(28,15,2,brass)
+ return finish()
+for i in range(51,113):
+ tile=shift(i,0) if i>=108 or i<93 and (i-51)%7==6 else strip([shift(i,f) for f in range(4)])
  xnb('Weapon/Kit'+str(i),tile)

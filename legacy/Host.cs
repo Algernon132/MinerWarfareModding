@@ -1,14 +1,20 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Reflection;
 
 static class Fields
 {
+    [ThreadStatic] static Dictionary<Type,Dictionary<string,FieldInfo>> cache;
     static FieldInfo Find(object obj,string name)
     {
+        if(cache==null)cache=new Dictionary<Type,Dictionary<string,FieldInfo>>();
+        Dictionary<string,FieldInfo> map;
+        if(!cache.TryGetValue(obj.GetType(),out map))cache[obj.GetType()]=map=new Dictionary<string,FieldInfo>();
+        FieldInfo known;if(map.TryGetValue(name,out known))return known;
         for(Type t=obj.GetType();t!=null;t=t.BaseType){
             var field=t.GetField(name,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly);
-            if(field!=null)return field;
+            if(field!=null)return map[name]=field;
         }
         throw new MissingFieldException(obj.GetType().FullName,name);
     }
@@ -32,7 +38,7 @@ public static partial class Host
     }
     public static void Start(object game)
     {
-        Log("Legacy 8 game constructor "+game.GetType().FullName);
+        Log("Legacy 9 game constructor expanded="+Display.Expanded+"  "+game.GetType().FullName);
         AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){Log("Unhandled "+e.ExceptionObject);};
         mod.Start(game);
         picks=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
@@ -71,7 +77,7 @@ public static partial class Host
                 Explosive("Bomb","Holy Hand Grenade",2,26,45,68,6,14,72,2),
             };
         
-        Expand();Log("51 weapons ready");
+        Expand();Log(guns.Length+" weapons ready");
     }
     static object Explosive(string source,string name,int count,float speed,int cooldown,short damage,short radius,short power,short life,int special)
     {
@@ -108,6 +114,7 @@ public static partial class Host
     public static bool Trigger(object weapon)
     {
         object timer;
+        if(Display.Expanded && ExtraTrigger(weapon))return true;
         if(!armed.TryGetValue(weapon,out timer))return false;
         armed.Remove(weapon);
         Fields.Set(timer,"_time",0);
@@ -189,12 +196,13 @@ public static partial class Host
     public static float Rise(float max,object player){
         return picks[Fields.Get<int>(player,"index")]==3?max*(float)Math.Sqrt(1.2):max;
     }
-    public static int RandomClass(){return rng.Next(7);}
+    public static int RandomClass(){return rng.Next(Display.Expanded?13:7);}
     public static object Drop(object stock,object player,int tier)
     {
         if(guns==null || tier<0 || tier>2)return stock;
         int slot=Fields.Get<int>(player,"index");
         int id=Choose(picks[slot],tier);
+        if(Display.Expanded && id<0)return Shared(stock,picks[slot],tier,id);
         if(id==-2 || id==-3){var pool=id==-2?stockBelt[tier]:stockHand[tier];if(pool.Count>0)return pool[rng.Next(pool.Count)];}
         if(id<0)return Equip(stock,picks[slot]);
         var gun=guns[id];
@@ -228,7 +236,7 @@ public static partial class Host
         if(tier==1 && roll==2)return 24+role;
         return roll<2 ? role*6+tier*2+roll : -1;
     }
-    public static int MaxHP(object player){int r=picks[Fields.Get<int>(player,"index")];return r==0?150:r==5?85:100;}
+    public static int MaxHP(object player){int r=picks[Fields.Get<int>(player,"index")];return r==0?150:r==5?85:r==8||r==10?95:r==12?90:100;}
     public static object Pick(object gun,object player){
         if(MaxHP(player)==150){
             var ammo=Fields.Get<object>(gun,"ammo");
@@ -248,10 +256,11 @@ public static partial class Host
         if(cooldown[i]>0 && --cooldown[i]==0)pulse[i]=36;
     }
     static readonly bool[] used=new bool[8];
-    public static void ResetAir(object player){int i=Fields.Get<int>(player,"index");used[i]=false;cooldown[i]=pulse[i]=arc[i]=stun[i]=0;locks[i]=null;}
+    public static void ResetAir(object player){int i=Fields.Get<int>(player,"index");used[i]=false;cooldown[i]=pulse[i]=arc[i]=stun[i]=0;locks[i]=null;RestoreMotion(player,i);ResetMiner(i);}
     public static bool Jump(object player,bool ground,object input,int button,object body)
     {
         int slot=Fields.Get<int>(player,"index");
+        if(Display.Expanded && picks[slot]==8 && Climb(player,ground,input,button))return false;
         if(ground){used[slot]=false;if(picks[slot]==1)Fields.Set(player,"player_jump_impulse",120f);return true;}
         if(picks[slot]!=1 || used[slot] || cooldown[slot]>0)return false;
         var method=input.GetType().GetMethod("IsNewButtonPress",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
@@ -271,9 +280,10 @@ public static partial class Host
         int i=Fields.Get<int>(player,"index");
         mod.DrawGear(picks[i],center,1,Fields.Get<int>(player,"_hp"),MaxHP(player),pulse[i]);
         if(stun[i]>0 || arc[i]>0)mod.Effects(center,i);
-        if(picks[i]==2 && Display.Laser){
+        if(Display.Expanded && mod.art!=null)Indicators(mod.art,player,i,center);
+        if(picks[i]==2){
             var w=Read(player,"weapon");
-            if(w!=null && Pierces(w))mod.Sight(center,Fields.Get<float>(w,"angle"));
+            if(w!=null && (Pierces(w)||Name(w)=="Tunnel Borer"))mod.Sight(center,Fields.Get<float>(w,"angle"));
         }
     }
     public static bool Pierces(object weapon){

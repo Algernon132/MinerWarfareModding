@@ -10,8 +10,8 @@ internal static class Display
     public static readonly string LogPath=Path.Combine(Root,"Legacy.log");
     static readonly string Config=Path.Combine(Root,"Display.txt");
     public static bool Bars=Environment.GetEnvironmentVariable("MW_BARS")=="1";
-    public static bool Laser=Environment.GetEnvironmentVariable("MW_LASER")=="1";
-    static readonly string LaserFile=Path.Combine(Root,"SniperLaser.on");
+    public static bool Expanded=Environment.GetEnvironmentVariable("MW_EXPANDED")=="1";
+    static readonly string ExpandedFile=Path.Combine(Root,"ExpandedRoster.on");
     static readonly string BarFile=Path.Combine(Root,"HealthBars.on");
     static readonly string[] Modes={"Windowed","Fullscreen","Borderless windowed"};
     public static void Log(string text)
@@ -26,7 +26,7 @@ internal static class Display
         Application.EnableVisualStyles();
         using(var f=new Form())
         {
-            f.Text="Miner Warfare Legacy  |  Class Pack 8";
+            f.Text="Miner Warfare Legacy  |  Class Pack 9";
             f.StartPosition=FormStartPosition.CenterScreen;
             f.FormBorderStyle=FormBorderStyle.FixedDialog;
             f.MaximizeBox=false;
@@ -47,8 +47,8 @@ internal static class Display
             }
             var bars=new CheckBox{Text="Show health bars above players",Checked=File.Exists(BarFile),Location=new Point(26,158),AutoSize=true};
             f.Controls.Add(bars);
-            var laser=new CheckBox{Text="Sniper laser sight for wall-piercing weapons",Checked=File.Exists(LaserFile),Location=new Point(26,189),AutoSize=true};
-            f.Controls.Add(laser);
+            var expanded=new CheckBox{Text="Expanded roster, weapons and rare finds",Checked=File.Exists(ExpandedFile),Location=new Point(26,189),AutoSize=true};
+            f.Controls.Add(expanded);
             var logs=new Button{Text="Open log",Location=new Point(24,234),Size=new Size(122,40),ForeColor=Color.Black,BackColor=Color.Wheat};
             logs.Click+=delegate{Process.Start("notepad.exe","\""+LogPath+"\"");};
             f.Controls.Add(logs);
@@ -58,8 +58,8 @@ internal static class Display
             if(f.ShowDialog()!=DialogResult.OK)return -1;
             int mode=Array.FindIndex(options,x=>x.Checked);
             try{File.WriteAllText(Config,mode.ToString());}catch(IOException e){Log(e.Message);}
-            Laser=laser.Checked;
-            try{if(Laser)File.WriteAllText(LaserFile,"1");else File.Delete(LaserFile);}catch(IOException e){Log(e.Message);}
+            Expanded=expanded.Checked;
+            try{if(Expanded)File.WriteAllText(ExpandedFile,"1");else File.Delete(ExpandedFile);}catch(IOException e){Log(e.Message);}
             Bars=bars.Checked;
             try{if(Bars)File.WriteAllText(BarFile,"1");else File.Delete(BarFile);}catch(IOException ex){Log(ex.Message);}
             Log("Selected "+Modes[mode]+" health bars="+Bars);
@@ -75,7 +75,7 @@ internal static class Display
         var handle=(IntPtr)window.GetType().GetProperty("Handle").GetValue(window,null);
         var form=Control.FromHandle(handle) as Form;
         if(form==null)throw new InvalidOperationException("XNA window unavailable");
-        form.Text="Miner Warfare Legacy | Class Pack 8";
+        form.Text="Miner Warfare Legacy | Class Pack 9";
         var g=game.GetType().GetField("_graphics",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Instance).GetValue(game);
         var full=g.GetType().GetProperty("IsFullScreen");
         if(mode=="1" || mode=="2"){

@@ -7,7 +7,7 @@ public sealed class MinerClasses
 {
     const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
     readonly int[] picks = {0,1,2,3,0,1,2,3};
-    readonly string[] names = {"HEAVY","SCOUT","SNIPER","CLERIC","DEFAULT","JUNKER","WILDCARD","RANDOM"};
+    readonly string[] names = {"HEAVY","SCOUT","SNIPER","CLERIC","DEFAULT","JUNKER","WILDCARD","PROSPECTOR","RIGGER","WARDEN","FROSTBITE","DUELIST","BEEKEEPER","RANDOM"};
     FieldInfo playerList;
     readonly int[] previous = new int[8];
     FieldInfo batch, font;
@@ -30,8 +30,8 @@ public sealed class MinerClasses
         int role = picks[s];
         healing[s]=0;
         if(role==4){Host.Log("P"+(s+1)+" DEFAULT");return;}
-        Fields.Set(player, "player_acc_x", new float[]{2.35f,4.5f,3.1f,3f,3f,3.2f,3f}[role]);
-        Fields.Set(player, "player_jump_impulse", new float[]{108,120,128,132,120,120,120}[role]);
+        Fields.Set(player, "player_acc_x", new float[]{2.35f,4.5f,3.1f,3f,3f,3.2f,3f,3f,3f,3f,3f,3f,3f}[role]);
+        Fields.Set(player, "player_jump_impulse", new float[]{108,120,128,132,120,120,120,120,120,120,120,120,120}[role]);
         Host.Log("P" + (s+1) + " " + names[role]);
     }
     public void AfterUpdate(object game, object time)
@@ -64,7 +64,7 @@ public sealed class MinerClasses
     ClassPicker picker;
     int roster, approved;
     readonly int[] done = new int[4];
-    PickerArt art;
+    internal PickerArt art;
     bool banner, armory;
     T Global<T>(string name) { return (T)globals.GetField(name,All).GetValue(null); }
     bool Press(int code)
@@ -150,16 +150,16 @@ public sealed class MinerClasses
                 int count=split[i]?2:1;
                 if(done[i]>=count) continue;
                 int slot=i+4*done[i];
-                if(Press(2097152)||Press(4)) picks[slot]=(picks[slot]+7)%8;
-                if(Press(1073741824)||Press(8)) picks[slot]=(picks[slot]+1)%8;
-                if(Press(4096)){if(picks[slot]==7)picks[slot]=Host.RandomClass();done[i]++;}
+                if(Press(2097152)||Press(4)) picks[slot]=Host.Cycle(picks[slot],-1);
+                if(Press(1073741824)||Press(8)) picks[slot]=Host.Cycle(picks[slot],1);
+                if(Press(4096)){if(picks[slot]==13)picks[slot]=Host.RandomClass();done[i]++;}
                 complete &= done[i]==count;
             }
         }
         finally { Fields.Set(input,"selected_index",old); }
         if(complete) Close(true);
     }
-    readonly string[] traits={"ARMOR   SLOWER","FAST   DOUBLE JUMP","PRECISE FIRE","EXTRA HEALING","STANDARD MINER","BLAST RESIST   85 HP","CHAOS LOOT ONLY","ROLL ON CONFIRM"};
+    readonly string[] traits={"ARMOR   SLOWER","FAST   DOUBLE JUMP","PRECISE FIRE","EXTRA HEALING","STANDARD MINER","BLAST RESIST   85 HP","CHAOS LOOT ONLY","GOLD RUSH","WALL GRIP","BRACE TO GUARD","ICE TRAIL","PICKAXE PARRY","MINE FOR BEES","ROLL ON CONFIRM"};
     bool gearFailed;
     public void DrawGear(int role,object center,int scale=1,int hp=0,int max=100,int pulse=0)
     {
@@ -188,7 +188,7 @@ public sealed class MinerClasses
                 if(picker==null)
                 {
                     a.Box(420,116,440,28,0);
-                    a.Label(armory?"CLASS PACK 8   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
+                    a.Label(armory?"CLASS PACK 9   "+(Display.Expanded?"EXPANDED":"CLASSIC")+" READY":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
                     return;
                 }
                 a.Box(0,0,1280,720,0);
@@ -206,7 +206,7 @@ public sealed class MinerClasses
                     int role=picks[slot], accent=5+i;
                     a.Box(x-146,164,292,8,accent);
                     a.Label("PLAYER "+(slot+1),x,211,240,21,accent);
-                    if(role==7)a.Label("?",x,330,228,94,2); else if(role!=4)a.Portrait(role,x); else a.Label("CLASSIC",x,330,228,34,accent);
+                    if(role==13)a.Label("?",x,330,228,94,2); else if(role!=4)a.Portrait(role,x); else a.Label("CLASSIC",x,330,228,34,accent);
                     a.Label(names[role],x,414,246,32,1);
                     a.Label(traits[role],x,455,262,18,2);
                     if(pair && done[i]>0) a.Label("P"+(i+1)+"  "+names[picks[i]],x,483,255,16,accent);
@@ -256,6 +256,7 @@ internal sealed class PickerArt
         }
         var device=t.GetProperty("GraphicsDevice").GetValue(b,null);
         pixel=Activator.CreateInstance(texture,device,1,1);
+        colors[9]=Activator.CreateInstance(color,139,37,47,139);
         var data=Array.CreateInstance(color,1);
         data.SetValue(Activator.CreateInstance(color,255,255,255),0);
         bool uploaded=false;
@@ -271,10 +272,10 @@ internal sealed class PickerArt
         draw=t.GetMethod("Draw",new[]{texture,rect,color});
         text=t.GetMethod("DrawString",new[]{f.GetType(),typeof(string),vec,color,typeof(float),vec,typeof(float),effects,typeof(float)});
     }
-    readonly object[] portraits=new object[7],gear=new object[7];
-    readonly string[] equipment={"H1","S4","N2","C2","","J5","W6"};
-    readonly int[] dx={-16,-17,-15,-13,0,-16,-16}, dy={-32,-23,-30,-37,0,-30,-32};
-    readonly int[] widths={31,33,30,25,0,32,32}, heights={21,15,22,26,0,22,24};
+    readonly object[] portraits=new object[13],gear=new object[13];
+    readonly string[] equipment={"H1","S4","N2","C2","","J5","W6","P7","R8","W9","F10","D11","B12"};
+    readonly int[] dx={-16,-17,-15,-13,0,-16,-16,-17,-16,-16,-17,-18,-16}, dy={-32,-23,-30,-37,0,-30,-32,-30,-31,-31,-32,-35,-31};
+    readonly int[] widths={31,33,30,25,0,32,32,34,32,32,34,36,32}, heights={21,15,22,26,0,22,24,22,23,23,24,27,23};
     object white;
     public void Portrait(int role,int x)
     {
