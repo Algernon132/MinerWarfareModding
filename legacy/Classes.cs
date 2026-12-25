@@ -28,7 +28,7 @@ public sealed class MinerClasses
         previous[s] = 0;
         int role = picks[s];
         Fields.Set(player, "player_acc_x", new float[]{2.35f,4.5f,3.1f,3f}[role]);
-        Fields.Set(player, "player_jump_impulse", new float[]{108,145,128,120}[role]);
+        Fields.Set(player, "player_jump_impulse", new float[]{108,120,128,120}[role]);
         Host.Log("P" + (s+1) + " " + names[role]);
     }
     public void AfterUpdate(object game, object time)
@@ -152,9 +152,16 @@ public sealed class MinerClasses
         finally { Fields.Set(input,"selected_index",old); }
         if(complete) Close(true);
     }
-    readonly string[] traits={"ARMOR   SLOWER","FAST   HIGH JUMP","PRECISE FIRE","EXTRA HEALING"};
-    readonly string[] gun1={"IRON RAIN","QUICKSTEP","LONGSHOT","SUNBEAM"};
-    readonly string[] gun2={"QUARRY BREAKER","DUST DEVIL","TWIN SIGHT","CHAPEL BELL"};
+    readonly string[] traits={"ARMOR   SLOWER","FAST   DOUBLE JUMP","PRECISE FIRE","EXTRA HEALING"};
+    bool gearFailed;
+    public void DrawGear(int role,object center)
+    {
+        if(gearFailed)return;
+        try {
+            if(art==null)art=new PickerArt(batch.GetValue(null),font.GetValue(null));
+            art.Gear(role,center);
+        } catch(Exception e){gearFailed=true;Host.Log("Gear "+e);}
+    }
     public void AfterDraw(object game,object time)
     {
         if(broken || (picker==null && !banner)) return;
@@ -169,13 +176,13 @@ public sealed class MinerClasses
                 if(picker==null)
                 {
                     a.Box(420,116,440,28,0);
-                    a.Label(armory?"CLASS PACK 2   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
+                    a.Label(armory?"CLASS PACK 3   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
                     return;
                 }
                 a.Box(0,0,1280,720,0);
                 a.Box(0,0,1280,9,2);
                 a.Label("CHOOSE YOUR CLASS",640,62,860,46,1);
-                a.Label("SHARED CONTROLS   PICK ONE MINER AT A TIME",640,116,990,20,2);
+                a.Label("25 PERCENT CLASS DROPS   75 PERCENT REGULAR DROPS",640,116,990,20,2);
                 for(int i=0;i<4;i++)
                 {
                     int x=175+310*i;
@@ -187,11 +194,9 @@ public sealed class MinerClasses
                     int role=picks[slot], accent=5+i;
                     a.Box(x-146,164,292,8,accent);
                     a.Label("PLAYER "+(slot+1),x,211,240,21,accent);
-                    a.Label(names[role],x,270,246,36,1);
-                    a.Label(traits[role],x,318,255,18,2);
-                    a.Box(x-116,352,232,2,4);
-                    a.Label(armory?gun1[role]:"STANDARD DROPS",x,395,250,21,1);
-                    if(armory) a.Label(gun2[role],x,433,250,21,1);
+                    a.Portrait(role,x);
+                    a.Label(names[role],x,414,246,32,1);
+                    a.Label(traits[role],x,455,262,18,2);
                     if(pair && done[i]>0) a.Label("P"+(i+1)+"  "+names[picks[i]],x,483,255,16,accent);
                     a.Label(locked?"READY":"CHOOSE",x,536,246,24,locked?5:2);
                 }
@@ -253,6 +258,49 @@ internal sealed class PickerArt
         end=t.GetMethod("End",Type.EmptyTypes);
         draw=t.GetMethod("Draw",new[]{texture,rect,color});
         text=t.GetMethod("DrawString",new[]{f.GetType(),typeof(string),vec,color,typeof(float),vec,typeof(float),effects,typeof(float)});
+    }
+    readonly object[] portraits=new object[4],gear=new object[4];
+    readonly int[] inks={0x12111e,0x3e394e,0x888699,0xff841a,0xfff2be,0x06cedb,0x216996,0x883fbb,0xbaff37,0xffcc32};
+    static readonly string[][] hats={
+        new[]{"....00000000....","..001233332100..",".01221344312210.",".01211344311210.","0111113333111110","0222222222222220","0000000000000000","0110........0110","010..........010"},
+        new[]{"..00000..00000..",".03333300333330.","0364456336445630","0364556336455630","0365556336555630",".03333300333330.","..00000..00000.."},
+        new[]{"......0000......","....00777700....","...0777777770...","..077117777770..",".07717997777770.","0771970099777700","07190....0009900","0790.....0988900","090......0888800","00.......0988900","..........0000.."},
+        new[]{"....99999999....","..994444444499..",".949........949.",".949........949.","..994444444499..","....99999999....","................",".......99.......","......9449......",".....944449.....","......9449......"}
+    };
+    public void Portrait(int role,int x)
+    {
+        if(portraits[role]==null)
+        {
+            var type=pixel.GetType();
+            MethodInfo load=null;
+            foreach(var m in type.GetMethods())if(m.Name=="FromStream" && m.GetParameters().Length==2)load=m;
+            if(load==null)return;
+            using(var stream=File.OpenRead(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"class"+role+".png")))
+                portraits[role]=load.Invoke(null,new[]{batch.GetType().GetProperty("GraphicsDevice").GetValue(batch,null),stream});
+        }
+        draw.Invoke(batch,new[]{portraits[role],Activator.CreateInstance(rect,x-78,236,156,156),colors[1]});
+    }
+    public void Gear(int role,object center)
+    {
+        var rows=hats[role];
+        if(gear[role]==null)
+        {
+            var t=pixel.GetType();
+            var tex=Activator.CreateInstance(t,batch.GetType().GetProperty("GraphicsDevice").GetValue(batch,null),16,rows.Length);
+            var color=colors[0].GetType();
+            var pixels=Array.CreateInstance(color,16*rows.Length);
+            for(int j=0;j<rows.Length;j++)for(int i=0;i<16;i++)
+            {
+                char k=rows[j][i];if(k=='.')continue;
+                int rgb=inks[k-'0'];
+                pixels.SetValue(Activator.CreateInstance(color,rgb>>16,(rgb>>8)&255,rgb&255),j*16+i);
+            }
+            foreach(var m in t.GetMethods())if(m.Name=="SetData" && m.IsGenericMethodDefinition && m.GetParameters().Length==1)
+                m.MakeGenericMethod(color).Invoke(tex,new object[]{pixels});
+            gear[role]=tex;
+        }
+        int x=(int)(float)fx.GetValue(center),y=(int)(float)fy.GetValue(center);
+        draw.Invoke(batch,new[]{gear[role],Activator.CreateInstance(rect,x-16,y-(role==3?31:role==1?19:22),32,2*rows.Length),colors[1]});
     }
     public void Begin(){begin.Invoke(batch,null);}
     public void End(){end.Invoke(batch,null);}

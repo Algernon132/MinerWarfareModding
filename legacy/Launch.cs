@@ -41,7 +41,7 @@ class Launch
             Directory.CreateDirectory(dir);
             int mode=0;
             if(!verify){
-                Display.Log("=== Legacy Class Pack 2 launcher ===");
+                Display.Log("=== Legacy Class Pack 3 launcher ===");
                 mode=Display.Choose();
                 if(mode<0)return 0;
             }

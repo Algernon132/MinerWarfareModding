@@ -25,7 +25,7 @@ namespace FarseerPhysics {
  public struct WeaponData {
  public static List<WeaponData> allWeapons=new List<WeaponData>{new WeaponData{name="Base"}};
  public string name; public int manyshot,accuracyDeg,rec_time,clipCapacity; public float exitSpeed;
- public static WeaponData Mini,BoomStick,GlockParty,Spread,Gauss,Assault,Photon,Mirrow;
+ public static WeaponData Flintlock,Face,SuperShot,Mega,Rampage,Rocket4,Ghost,Spectre,Ricochet,Mini,BoomStick,GlockParty,Spread,Gauss,Assault,Photon,Mirrow;
  }
  public static class Globals {
  public static bool[] joined={true,true,false,false},ready=new bool[4],double_mode={true,false,false,false};
@@ -48,6 +48,7 @@ class StartScreen:LobbyScreen{}
 class VictoryScreen:LobbyScreen{}
 enum Button {None}
 class Game {
+ public Vector2 LinearVelocity{get;set;}
  public Game ScreenManager{get{return this;}}
  public Game _input;
  public List<object> _screens=new List<object>{new StartScreen()};
@@ -85,17 +86,29 @@ class Game {
  g._screens.Clear();g._screens.Add(new MyGameScreen());g.Step();
  var seen=new HashSet<string>();
  for(int i=0;i<8;i++){
- var p=Globals.players[i]=new Player{index=i}; Host.Player(p);
+ var p=Globals.players[i]=new Player{index=i};Host.Player(p);
+ for(int tier=0;tier<3;tier++){
  var personal=new HashSet<string>();
- for(int j=0;j<100;j++){
- Globals.last=((WeaponData)Host.Drop(WeaponData.allWeapons[0],p)).name;
- Check(WeaponData.allWeapons[0].name=="Base");
- seen.Add(Globals.last); personal.Add(Globals.last);
+ for(int roll=0;roll<8;roll++)Check(Host.Roll(i%4,tier,roll)==(roll<2?6*(i%4)+tier*2+roll:-1));
+ for(int j=0;j<180;j++){
+ var gun=(WeaponData)Host.Drop(WeaponData.allWeapons[0],p,tier);
+ if(gun.name!="Base"){personal.Add(gun.name);seen.Add(gun.name);}
  }
- Console.WriteLine(i+" "+string.Join(", ",personal));
  Check(personal.Count==2);
+ }}
+ Check(seen.Count==24);
+ foreach(int key in new[]{4096,8192,4,8388608}){
+ g.selected_index=0;g.buttons[0]=key;
+ g.LinearVelocity=new Vector2(5,14);
+ var p=Globals.players[1];
+ int btn=key==8388608?4096:key;
+ Check(Host.Jump(p,true,g,btn,g));
+ Check(Host.Jump(p,false,g,btn,g));
+ Check(g.LinearVelocity.X==5 && g.LinearVelocity.Y==0);
+ Check(!Host.Jump(p,false,g,btn,g));
+ Check(!Host.Jump(Globals.players[0],false,g,btn,g));
  }
- Check(seen.Count==8);
+ g.selected_index=3;
  Host.Tick(g,null);Globals.players[0]._hp=60;Host.Tick(g,null);Check(Globals.players[0]._hp==65);
  for(int k=0;k<60;k++) Host.Tick(g,null);
  Check(Globals.players[3]._hp==86);

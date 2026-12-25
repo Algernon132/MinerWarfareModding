@@ -32,7 +32,7 @@ public static class Host
     }
     public static void Start(object game)
     {
-        Log("Legacy 2 game constructor "+game.GetType().FullName);
+        Log("Legacy 3 game constructor "+game.GetType().FullName);
         AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){Log("Unhandled "+e.ExceptionObject);};
         mod.Start(game);
         picks=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
@@ -41,17 +41,33 @@ public static class Host
     static void Init()
     {
             guns = new object[] {
-                Gun("Mini", "Iron Rain", 5, 8, 10, 48, 72),
-                Gun("BoomStick", "Quarry Breaker", 15, 11, 38, 12, 54),
-                Gun("GlockParty", "Quickstep", 2, 4, 7, 36, 82),
-                Gun("Spread", "Dust Devil", 6, 16, 14, 24, 64),
-                Gun("Gauss", "Longshot", 1, 0, 46, 6, 125),
-                Gun("Assault", "Twin Sight", 2, 1, 19, 22, 105),
-                Gun("Photon", "Sunbeam", 2, 2, 16, 24, 100),
-                Gun("Mirrow", "Chapel Bell", 4, 8, 24, 18, 65)
+                Gun("BoomStick", "Quarry Breaker", 10, 12, 26, 16, 51),
+                Gun("Assault", "Rivet Driver", 4, 5, 19, 25, 73),
+                Gun("Mini", "Iron Rain", 4, 9, 11, 45, 74),
+                Gun("SuperShot", "Fault Line", 20, 6, 37, 12, 56),
+                Gun("Mega", "Stampede", 6, 12, 8, 68, 80),
+                Gun("Rocket4", "Caldera", 3, 7, 71, 5, 43),
+                Gun("GlockParty", "Quickstep", 2, 6, 11, 36, 78),
+                Gun("BoomStick", "Switchback", 5, 14, 15, 22, 53),
+                Gun("Spread", "Dust Devil", 6, 17, 14, 36, 66),
+                Gun("Ghost", "Slipstream", 1, 2, 10, 28, 78),
+                Gun("Rampage", "Crosswind", 8, 23, 10, 50, 72),
+                Gun("Ricochet", "Pinball", 8, 13, 29, 19, 48),
+                Gun("Flintlock", "Plumb Line", 1, 0, 13, 35, 87),
+                Gun("Assault", "Twin Sight", 2, 1, 12, 26, 91),
+                Gun("Photon", "Needlepoint", 1, 0, 9, 37, 118),
+                Gun("Mirrow", "Split Lens", 2, 2, 20, 22, 75),
+                Gun("Gauss", "Longshot", 1, 0, 53, 5, 123),
+                Gun("Spectre", "Night Watch", 1, 0, 51, 8, 36),
+                Gun("Face", "Votive", 1, 3, 14, 17, 76),
+                Gun("GlockParty", "Chorus", 3, 10, 17, 29, 69),
+                Gun("Photon", "Sunbeam", 2, 3, 18, 24, 104),
+                Gun("Mirrow", "Chapel Bell", 3, 9, 27, 17, 64),
+                Gun("Ricochet", "Cathedral", 14, 14, 49, 14, 45),
+                Gun("Rampage", "Jubilee", 11, 27, 15, 48, 64),
             };
         AppDomain.CurrentDomain.SetData("MW.Armory",true);
-        Log("Eight weapons ready");
+        Log("24 weapons ready");
     }
     static object Gun(string source,string name,int shots,int spread,int delay,int capacity,float speed)
     {
@@ -64,11 +80,13 @@ public static class Host
         Fields.Set(gun,"exitSpeed",speed);
         return gun;
     }
-    public static object Drop(object stock,object player)
+    public static object Drop(object stock,object player,int tier)
     {
-        if(guns==null)return stock;
+        if(guns==null || tier<0 || tier>2)return stock;
         int slot=Fields.Get<int>(player,"index");
-        var gun=guns[2*picks[slot]+rng.Next(2)];
+        int id=Roll(picks[slot],tier,rng.Next(8));
+        if(id<0)return stock;
+        var gun=guns[id];
         Log("P"+(slot+1)+" picked up "+Fields.Get<string>(gun,"name"));
         return gun;
     }
@@ -87,4 +105,30 @@ public static class Host
         mod.AfterDraw(game,time);
     }
     public static void Player(object player){mod.PlayerCreated(player);}
+
+    public static int Roll(int role,int tier,int roll)
+    {
+        return roll<2 ? role*6+tier*2+roll : -1;
+    }
+    static readonly bool[] used=new bool[8];
+    public static void ResetAir(object player){used[Fields.Get<int>(player,"index")]=false;}
+    public static bool Jump(object player,bool ground,object input,int button,object body)
+    {
+        int slot=Fields.Get<int>(player,"index");
+        if(ground){used[slot]=false;return true;}
+        if(picks[slot]!=1 || used[slot])return false;
+        var method=input.GetType().GetMethod("IsNewButtonPress",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
+        Func<int,bool> pressed=key=>(bool)method.Invoke(input,new[]{Enum.ToObject(method.GetParameters()[0].ParameterType,key)});
+        if(!pressed(button) && !(button==4096 && pressed(8388608)))return false;
+        var velocity=body.GetType().GetProperty("LinearVelocity");
+        object v=velocity.GetValue(body,null);
+        Fields.Set(v,"Y",0f);
+        velocity.SetValue(body,v,null);
+        used[slot]=true;
+        return true;
+    }
+    public static void Gear(object player,object center)
+    {
+        mod.DrawGear(picks[Fields.Get<int>(player,"index")],center);
+    }
 }

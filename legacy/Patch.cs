@@ -41,6 +41,34 @@ class Patch
             var player = module.GetType("FarseerPhysics.Player");
             Tail(player.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 3), "Player", false);
 
+            Tail(player.Methods.Single(m=>m.Name=="respawn"),"ResetAir",false);
+            foreach(var m in player.Methods.Where(m=>m.Name=="HandleInput" || m.Name=="HandleInputSplit" || m.Name=="Draw"))
+            {
+                var p=m.Body.GetILProcessor();
+                foreach(var x in m.Body.Instructions.Where(x=>x.OpCode.OperandType==OperandType.ShortInlineBrTarget))
+                    x.OpCode=(OpCode)typeof(OpCodes).GetFields().Single(f=>f.FieldType==typeof(OpCode) && ((OpCode)f.GetValue(null)).Name==x.OpCode.Name.Substring(0,x.OpCode.Name.Length-2)).GetValue(null);
+                if(m.Name=="Draw")
+                {
+                    var end=m.Body.Instructions.Single(x=>x.Offset==641);
+                    p.InsertBefore(end,p.Create(OpCodes.Ldarg_0));
+                    foreach(var x in m.Body.Instructions.Where(x=>x.Offset>=565 && x.Offset<=576).ToArray())
+                        p.InsertBefore(end,x.Operand==null?p.Create(x.OpCode):p.Create(x.OpCode,(MethodReference)x.Operand));
+                    p.InsertBefore(end,p.Create(OpCodes.Box,((MethodReference)m.Body.Instructions.Single(x=>x.Offset==576).Operand).ReturnType));
+                    p.InsertBefore(end,p.Create(OpCodes.Call,Hook(module,"Gear")));
+                    continue;
+                }
+                var body=(MethodReference)m.Body.Instructions.First(x=>x.Operand is MethodReference && ((MethodReference)x.Operand).Name=="get_body").Operand;
+                foreach(var x in m.Body.Instructions.Where(x=>x.Operand is MethodReference && ((MethodReference)x.Operand).Name=="touching_ground").ToArray())
+                {
+                    var after=x.Next;
+                    p.InsertBefore(x,p.Create(OpCodes.Dup));
+                    p.InsertBefore(after,p.Create(OpCodes.Ldarg_1));
+                    p.InsertBefore(after,p.Create(OpCodes.Ldc_I4,m.Name=="HandleInput"?4096:x.Offset<300?8192:4));
+                    p.InsertBefore(after,p.Create(OpCodes.Ldarg_0));
+                    p.InsertBefore(after,p.Create(OpCodes.Call,body));
+                    p.InsertBefore(after,p.Create(OpCodes.Call,Hook(module,"Jump")));
+                }
+            }
             // Gold has a separate branch. Replace only the result of the weapon roll.
             var collect = module.GetType("FarseerPhysics.Globals").Methods.Single(m=>m.Name=="<.cctor>b__c");
             var roll = collect.Body.Instructions.Single(i=>i.OpCode==OpCodes.Call &&
@@ -48,8 +76,13 @@ class Patch
             var next=roll.Next;
             var data=((MethodReference)roll.Operand).ReturnType;
             var il=collect.Body.GetILProcessor();
+            var tier=new VariableDefinition(module.TypeSystem.Int32);
+            collect.Body.Variables.Add(tier);
+            il.InsertBefore(roll,il.Create(OpCodes.Dup));
+            il.InsertBefore(roll,il.Create(OpCodes.Stloc,tier));
             il.InsertBefore(next,il.Create(OpCodes.Box,data));
             il.InsertBefore(next,il.Create(OpCodes.Ldloc_0));
+            il.InsertBefore(next,il.Create(OpCodes.Ldloc,tier));
             il.InsertBefore(next,il.Create(OpCodes.Call,Hook(module,"Drop")));
             il.InsertBefore(next,il.Create(OpCodes.Unbox_Any,data));
             module.Write(Path.Combine(dir,"Miner Warfare.exe"));
