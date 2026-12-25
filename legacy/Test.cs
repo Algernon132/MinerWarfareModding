@@ -43,12 +43,14 @@ public class Batch {
  public void Draw(Texture2D t,Rectangle r,Color c){}
  public void DrawString(Font f,string s,Vector2 p,Color c,float a,Vector2 o,float scale,SpriteEffects e,float z){Text+=s;}
 }
-class LobbyScreen {public int timer=180,title_mode=0;}
+class LobbyScreen {private int timer=180,title_mode=0; public int Timer{get{return timer+title_mode;}}}
+class StartScreen:LobbyScreen{}
+class VictoryScreen:LobbyScreen{}
 enum Button {None}
 class Game {
  public Game ScreenManager{get{return this;}}
  public Game _input;
- public List<object> _screens=new List<object>{new LobbyScreen()};
+ public List<object> _screens=new List<object>{new StartScreen()};
  public bool[] Connected_Pads={true,true,true,true};
  public int selected_index=3;
  int[] buttons=new int[4];
@@ -76,7 +78,9 @@ class Game {
  Check(g._screens.Count==2 && Globals.SpriteBatch.Text.Contains("PLAYER 5"));
  g.Step(2097152);g.Step(4096);g.Step();
  var roles=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
- Check(roles[0]==1 && roles[1]==0 && roles[4]==3 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).timer==180);
+ Check(roles[0]==1 && roles[1]==0 && roles[4]==3 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).Timer==180);
+ g._screens[0]=new VictoryScreen();Globals.ready[0]=false;g.Step();
+ Globals.ready[0]=true;g.Step();Check(g._screens.Count==2);g.Step(32);
  for(int i=0;i<8;i++) roles[i]=i%4;
  g._screens.Clear();g._screens.Add(new MyGameScreen());g.Step();
  var seen=new HashSet<string>();
