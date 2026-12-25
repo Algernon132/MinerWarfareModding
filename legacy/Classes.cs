@@ -7,7 +7,7 @@ public sealed class MinerClasses
 {
     const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
     readonly int[] picks = {0,1,2,3,0,1,2,3};
-    readonly string[] names = {"HEAVY","SCOUT","SNIPER","CLERIC","DEFAULT"};
+    readonly string[] names = {"HEAVY","SCOUT","SNIPER","CLERIC","DEFAULT","JUNKER","WILDCARD"};
     FieldInfo playerList;
     readonly int[] previous = new int[8];
     FieldInfo batch, font;
@@ -30,8 +30,8 @@ public sealed class MinerClasses
         int role = picks[s];
         healing[s]=0;
         if(role==4){Host.Log("P"+(s+1)+" DEFAULT");return;}
-        Fields.Set(player, "player_acc_x", new float[]{2.35f,4.5f,3.1f,3f}[role]);
-        Fields.Set(player, "player_jump_impulse", new float[]{108,120,128,120}[role]);
+        Fields.Set(player, "player_acc_x", new float[]{2.35f,4.5f,3.1f,3f,3f,3.2f,3f}[role]);
+        Fields.Set(player, "player_jump_impulse", new float[]{108,120,128,120,120,120,120}[role]);
         Host.Log("P" + (s+1) + " " + names[role]);
     }
     public void AfterUpdate(object game, object time)
@@ -150,8 +150,8 @@ public sealed class MinerClasses
                 int count=split[i]?2:1;
                 if(done[i]>=count) continue;
                 int slot=i+4*done[i];
-                if(Press(2097152)||Press(4)) picks[slot]=(picks[slot]+4)%5;
-                if(Press(1073741824)||Press(8)) picks[slot]=(picks[slot]+1)%5;
+                if(Press(2097152)||Press(4)) picks[slot]=(picks[slot]+6)%7;
+                if(Press(1073741824)||Press(8)) picks[slot]=(picks[slot]+1)%7;
                 if(Press(4096)) done[i]++;
                 complete &= done[i]==count;
             }
@@ -159,16 +159,19 @@ public sealed class MinerClasses
         finally { Fields.Set(input,"selected_index",old); }
         if(complete) Close(true);
     }
-    readonly string[] traits={"ARMOR   SLOWER","FAST   DOUBLE JUMP","PRECISE FIRE","EXTRA HEALING","STANDARD MINER"};
+    readonly string[] traits={"ARMOR   SLOWER","FAST   DOUBLE JUMP","PRECISE FIRE","EXTRA HEALING","STANDARD MINER","BLAST RESIST   85 HP","CHAOS LOOT ONLY"};
     bool gearFailed;
     public void DrawGear(int role,object center,int scale=1,int hp=0,int max=100,int pulse=0)
     {
-        if(gearFailed || (role==4 && !Display.Bars))return;
+        if(gearFailed)return;
         try {
             if(art==null)art=new PickerArt(batch.GetValue(null),font.GetValue(null));
             if(role!=4)art.Gear(role,center,scale);
             if(scale==1 && hp>0 && (Display.Bars || pulse>0))art.Status(role,center,hp,max,pulse);
         } catch(Exception e){gearFailed=true;Host.Log("Gear "+e);}
+    }
+    public void Effects(object center,int slot){
+        if(art!=null)art.Effects(center,slot);
     }
     public void AfterDraw(object game,object time)
     {
@@ -184,13 +187,13 @@ public sealed class MinerClasses
                 if(picker==null)
                 {
                     a.Box(420,116,440,28,0);
-                    a.Label(armory?"CLASS PACK 6   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
+                    a.Label(armory?"CLASS PACK 7   READY TO CHOOSE":"CLASSES ON   ARMORY OFF",640,130,400,17,2);
                     return;
                 }
                 a.Box(0,0,1280,720,0);
                 a.Box(0,0,1280,9,2);
                 a.Label("CHOOSE YOUR CLASS",640,62,860,46,1);
-                a.Label("CLASS DROPS 25 PERCENT    DEFAULT USES REGULAR LOOT",640,116,990,20,2);
+                a.Label("DEFAULT   REGULAR LOOT      WILDCARD   EXCLUSIVE LOOT",640,116,990,20,2);
                 for(int i=0;i<4;i++)
                 {
                     int x=175+310*i;
@@ -202,7 +205,7 @@ public sealed class MinerClasses
                     int role=picks[slot], accent=5+i;
                     a.Box(x-146,164,292,8,accent);
                     a.Label("PLAYER "+(slot+1),x,211,240,21,accent);
-                    if(role<4)a.Portrait(role,x); else a.Label("CLASSIC",x,330,228,34,accent);
+                    if(role!=4)a.Portrait(role,x); else a.Label("CLASSIC",x,330,228,34,accent);
                     a.Label(names[role],x,414,246,32,1);
                     a.Label(traits[role],x,455,262,18,2);
                     if(pair && done[i]>0) a.Label("P"+(i+1)+"  "+names[picks[i]],x,483,255,16,accent);
@@ -267,10 +270,10 @@ internal sealed class PickerArt
         draw=t.GetMethod("Draw",new[]{texture,rect,color});
         text=t.GetMethod("DrawString",new[]{f.GetType(),typeof(string),vec,color,typeof(float),vec,typeof(float),effects,typeof(float)});
     }
-    readonly object[] portraits=new object[4],gear=new object[4];
-    readonly string[] equipment={"H1","S4","N2","C2"};
-    readonly int[] dx={-16,-17,-15,-13}, dy={-32,-23,-30,-37};
-    readonly int[] widths={31,33,30,25}, heights={21,15,22,26};
+    readonly object[] portraits=new object[7],gear=new object[7];
+    readonly string[] equipment={"H1","S4","N2","C2","","J5","W6"};
+    readonly int[] dx={-16,-17,-15,-13,0,-16,-16}, dy={-32,-23,-30,-37,0,-30,-32};
+    readonly int[] widths={31,33,30,25,0,32,32}, heights={21,15,22,26,0,22,24};
     object white;
     public void Portrait(int role,int x)
     {
@@ -297,6 +300,22 @@ internal sealed class PickerArt
         }
         int x=(int)(float)fx.GetValue(center),y=(int)(float)fy.GetValue(center);
         draw.Invoke(batch,new[]{gear[role],Activator.CreateInstance(rect,x+(scale==2?2:0)+scale*dx[role],y+(scale==2?4:0)+scale*dy[role],scale*widths[role],scale*heights[role]),white});
+    }
+    public void Effects(object center,int i){
+        int x=(int)(float)fx.GetValue(center),y=(int)(float)fy.GetValue(center);
+        if(Host.stun[i]>0){
+            int shift=Host.stun[i]/5%3;
+            for(int k=-1;k<=1;k++){
+                int yy=y-48+((k+shift+3)%3)*2;
+                Box(x+7*k-1,yy,3,2,2);Box(x+7*k-2,yy+2,2,2,6);
+            }
+        }
+        if(Host.arc[i]>0){
+            for(int j=1;j<=16;j++){
+                float t=Host.arcX[i]*j/16,u=Host.arcY[i]*j/16;
+                Box(x+(int)t,y+(int)u+(j%2==0?1:-1),3,2,j%2==0?6:1);
+            }
+        }
     }
     public void Status(int role,object center,int hp,int max,int pulse){
         int x=(int)(float)fx.GetValue(center);

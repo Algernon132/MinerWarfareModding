@@ -20,20 +20,26 @@ namespace FarseerPhysics {
  public class Fixture { public Fixture Body{get{return this;}} public object UserData{get;set;} }
  public class Contact{}
  public delegate bool Handler(Fixture a,Fixture b,Contact c);
- public class Player { public int index,_hp=80; public float player_acc_x,player_jump_impulse; }
+ public class Motion {public Vector2 Position{get;set;} public Vector2 LinearVelocity{get;set;}}
+ public class Player {public Motion body{get;set;} public int hp{get{return _hp;}set{_hp=value;}} public int spawn_timer; public int index,_hp=80; public float player_acc_x,player_jump_impulse; }
  public class Crate {public int[] props=new[]{0,0};}
  public enum Special {Normal,Terrain,Players}
  public struct Ammo { public short damage,explosionRange,explosionPower,life,frame_duration; public bool gravity_effect; public Special special; public string texFileName; }
  public class FuseTimer {public int _time=1;public bool repeat=true;public Action on_expire;}
- public class Launcher {public float angle;public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
+ public class Launcher {public Player player; public int kills;public void record_kill_bullet(int slot){kills++;} public float angle;public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
  public struct WeaponData {
  public Ammo ammo;
+ static WeaponData[] Pool(int length,int belt){
+  var a=new WeaponData[length];for(int i=0;i<length;i++)a[i]=new WeaponData{type=i<belt?2:1,name="Base"};return a;
+ }
+ public static WeaponData[] level1Wps=Pool(9,3),level2Wps=Pool(12,3),level3Wps=Pool(8,2);
  public static WeaponData TNT,Bomb,Shuriken,Rockets;
  public static List<WeaponData> allWeapons=new List<WeaponData>{new WeaponData{name="Base"}};
- public string name,texFileName; public int manyshot,accuracyDeg,rec_time,clipCapacity; public float exitSpeed;
+ public string name,texFileName; public int type,frame_count,frame_duration; public int manyshot,accuracyDeg,rec_time,clipCapacity; public float exitSpeed;
  public static WeaponData Flintlock,Face,SuperShot,Mega,Rampage,Rocket4,Ghost,Spectre,Ricochet,Mini,BoomStick,GlockParty,Spread,Gauss,Assault,Photon,Mirrow;
  }
  public static class Globals {
+ public static bool[,] grid=new bool[90,50];
  public static bool[] joined={true,true,false,false},ready=new bool[4],double_mode={true,false,false,false};
  public static Batch SpriteBatch=new Batch(); public static Font font=new Font();
  public static Player[] players=new Player[8];
@@ -89,7 +95,7 @@ class Game {
  Check(g._screens.Count==2 && Globals.SpriteBatch.Text.Contains("PLAYER 5"));
  g.Step(2097152);g.Step(4096);g.Step();
  var roles=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
- Check(roles[0]==1 && roles[1]==0 && roles[4]==4 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).Timer==180);
+ Check(roles[0]==1 && roles[1]==0 && roles[4]==6 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).Timer==180);
  g._screens[0]=new VictoryScreen();Globals.ready[0]=false;g.Step();
  Globals.ready[0]=true;g.Step();Check(g._screens.Count==2);g.Step(32);
  for(int i=0;i<8;i++) roles[i]=i%4;
@@ -144,7 +150,7 @@ class Game {
  int btn=key==8388608?4096:key;
  Check(Host.Jump(p,true,g,btn,g));
  Check(Host.Jump(p,false,g,btn,g));
- Check(g.LinearVelocity.X==5 && g.LinearVelocity.Y==-14);
+ Check(g.LinearVelocity.X==5 && g.LinearVelocity.Y==-18.2f);
  Check(p.player_jump_impulse==0);Check(Host.Jump(p,true,g,btn,g) && p.player_jump_impulse==120);for(int j=0;j<299;j++)Host.Advance(p);
  Check(!Host.Jump(p,false,g,btn,g));
  Host.Advance(p);
@@ -161,7 +167,28 @@ class Game {
  var batch=Globals.SpriteBatch;var art=typeof(Host).Assembly.GetType("PickerArt");var hud=Activator.CreateInstance(art,batch,Globals.font);var bars=typeof(Host).Assembly.GetType("Display").GetField("Bars");
  bars.SetValue(null,true);batch.boxes=0;art.GetMethod("Status").Invoke(hud,new object[]{4,new Vector2(40,80),50,100,0});Check(batch.boxes==3);
  bars.SetValue(null,false);batch.boxes=0;art.GetMethod("Status").Invoke(hud,new object[]{1,new Vector2(40,80),50,100,36});Check(batch.boxes==3);
- Console.WriteLine("PASS");
+ var a=Globals.players[0];var b=Globals.players[1];
+ for(int i=0;i<8;i++)Globals.players[i].body=new Motion{Position=new Vector2(10+2*i,15)};
+ Check(WeaponData.level1Wps[9].name=="Taser" && WeaponData.level1Wps[10].name=="Epee" && WeaponData.level2Wps[13].name=="Spear");
+ roles[0]=5;Check(Host.MaxHP(a)==85 && Host.Blast(100,a)==80 && Host.Blast(100,b)==100);
+ for(int t=0;t<3;t++){
+    int belts=0;var unique=new HashSet<string>();
+    for(int j=0;j<3000;j++){
+        var item=(WeaponData)Host.Drop(new WeaponData{name="Regular"},a,t);
+        if(item.type==2)belts++;
+        roles[1]=6;var wild=(WeaponData)Host.Drop(new WeaponData{name="Regular"},b,t);
+        unique.Add(wild.name);Check(wild.name!="Regular");
+    }
+    Check(Math.Abs(belts/3000.0-Host.BeltChance(t))<.05 && unique.Count==4);
+ }
+ var tool=new Launcher{player=a,data=(WeaponData)guns[48]};
+ Check(tool.data.manyshot==0 && tool.data.clipCapacity==4);
+ Globals.grid[12,16]=true;Host.Attack(tool);Check(!Host.Frozen(b));
+ Globals.grid[12,16]=false;Host.Attack(tool);Check(Host.Frozen(b));
+ for(int j=0;j<59;j++)Host.Advance(b);Check(Host.Frozen(b));Host.Advance(b);Check(!Host.Frozen(b));
+ b.hp=100;tool.data=(WeaponData)guns[49];Host.Attack(tool);Check(b.hp==45 && a.body.LinearVelocity.X==23);
+ tool.data=(WeaponData)guns[50];Host.Attack(tool);Check(b.hp==15);Host.Attack(tool);Check(b.hp==0 && tool.kills==1);
+ Console.WriteLine("PASS 51 weapons, pools, stun, melee, class mechanics, HUD");
  }
 }
 class MyGameScreen{}

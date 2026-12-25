@@ -80,6 +80,20 @@ class Patch
             u.InsertBefore(store,u.Create(OpCodes.Ldloc_0));
             u.InsertBefore(store,u.Create(OpCodes.Call,module.ImportReference(typeof(Pads).GetMethod("Connected"))));
             var weapon=module.GetType("FarseerPhysics.Weapon");
+            foreach(string action in new[]{"shoot","update_bullets","Explode"}){
+                var m=weapon.Methods.Single(z=>z.Name==action && (action!="Explode" || z.Parameters[0].ParameterType.Name=="Entity"));
+                var b=m.Body.GetILProcessor();var first=m.Body.Instructions.First();
+                b.InsertBefore(first,b.Create(OpCodes.Ldarg_0));
+                if(action=="Explode")b.InsertBefore(first,b.Create(OpCodes.Ldarg_1));
+                b.InsertBefore(first,b.Create(OpCodes.Call,Hook(module,action=="shoot"?"Attack":action=="Explode"?"OddBlast":"Bend")));
+            }
+            var damage=weapon.NestedTypes.SelectMany(z=>z.Methods).Single(z=>z.Name=="<apply_explosion>b__5");
+            var db=damage.Body.GetILProcessor();
+            var save=damage.Body.Instructions.Single(i=>i.Offset==227 && i.OpCode==OpCodes.Stloc_2);
+            db.InsertBefore(save,db.Create(OpCodes.Ldloc_1));
+            db.InsertBefore(save,db.Create(OpCodes.Call,Hook(module,"Blast")));
+            foreach(var x in damage.Body.Instructions.Where(i=>i.OpCode.OperandType==OperandType.ShortInlineBrTarget))
+                x.OpCode=(OpCode)typeof(OpCodes).GetFields().Single(f=>f.FieldType==typeof(OpCode) && ((OpCode)f.GetValue(null)).Name==x.OpCode.Name.Substring(0,x.OpCode.Name.Length-2)).GetValue(null);
             // The native bomb collision shape and origin depend on the texture name.
             var bombCheck=weapon.Methods.Single(m=>m.Name==".ctor").Body.Instructions.Single(i=>i.Offset==482);
             if(((MethodReference)bombCheck.Operand).Name!="op_Equality")throw new InvalidDataException("bomb check");
@@ -185,6 +199,11 @@ class Patch
                     p.InsertBefore(end,p.Create(OpCodes.Call,Hook(module,"Gear")));
                     continue;
                 }
+                var first=m.Body.Instructions.First();
+                p.InsertBefore(first,p.Create(OpCodes.Ldarg_0));
+                p.InsertBefore(first,p.Create(OpCodes.Call,Hook(module,"Frozen")));
+                p.InsertBefore(first,p.Create(OpCodes.Brfalse,first));
+                p.InsertBefore(first,p.Create(OpCodes.Ret));
                 var body=(MethodReference)m.Body.Instructions.First(x=>x.Operand is MethodReference && ((MethodReference)x.Operand).Name=="get_body").Operand;
                 foreach(var x in m.Body.Instructions.Where(x=>x.Operand is MethodReference && ((MethodReference)x.Operand).Name=="touching_ground").ToArray())
                 {

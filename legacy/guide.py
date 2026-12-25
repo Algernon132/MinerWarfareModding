@@ -4,8 +4,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.colors import HexColor
 import csv,math
 for t,n in [('b','Sans-Bold'),('r','Sans'),('m','SansMono-Bold')]:fm.registerFont(TTFont(t,'/usr/share/fonts/truetype/dejavu/DejaVu'+n+'.ttf'))
-c=Canvas('MinerWarfare-Field-Guide-v6.pdf',pagesize=(612,792))
-c.setTitle('Miner Warfare Legacy  /  Class Pack 6 field guide')
+c=Canvas('MinerWarfare-Field-Guide-v7.pdf',pagesize=(612,792))
+c.setTitle('Miner Warfare Legacy  /  Class Pack 7 field guide')
 rows=list(csv.reader(open('Weapons.csv')))
 white='#f1f6f9';muted='#aec2d5';navy='#0b131e';panel='#142333';gold='#ffcb57'
 colors=['#ff954b','#36e6dc','#cb99ff',gold]
@@ -16,63 +16,69 @@ def label(x,y,t,size=10,col=white,f='r',limit=550):
  c.setFillColor(HexColor(col));c.setFont(f,size);c.drawString(x,792-y,t)
 def page(i,col):
  box(0,0,612,792,navy);box(0,0,612,6,col)
- label(34,33,'MINER WARFARE   /   LEGACY',9,col,'m');label(439,33,'CLASS PACK 6    0%d / 05'%i,9,muted,'m')
+ label(34,33,'MINER WARFARE   /   LEGACY',9,col,'m');label(439,33,'CLASS PACK 7    0%d / 07'%i,9,muted,'m')
  box(34,747,544,1,panel)
 def pic(i,x,y,s):c.drawImage('art/class%d.png'%i,x,792-y-s,s,s)
+import sys,struct
+from pathlib import Path
+from PIL import Image
+from reportlab.lib.utils import ImageReader
+root=Path(sys.argv[1])/'Content/Graphics'
+def icon(i,x,y,size):
+ name='Weapon/Kit'+str(i)
+ if i in (24,26,34,35,45,46,47):name='Ammo/Orb'+str(i)
+ if i==27:name='Ammo/HolyOrb'
+ raw=(root/(name+'.xnb')).read_bytes()
+ pos=13+((raw[11]&127)+128*raw[12])+6
+ fmt,w,h,n,length=struct.unpack_from('<5i',raw,pos)
+ im=Image.frombytes('RGBA',(w,h),raw[-length:])
+ assert fmt==0 and h==32
+ offset=32 if i in [49,50] else 0
+ im=im.crop((offset,0,offset+32,32)).resize((size*4,size*4),Image.Resampling.NEAREST)
+ c.drawImage(ImageReader(im),x,792-y-size,size,size,mask='auto')
 page(1,gold)
-label(34,91,'Choose your miner',37,white,'b')
-label(35,121,'Ready up in the lobby, then choose a class before the countdown.',12)
-for i,lines in enumerate([['Break rock and','absorb hits.'],['Change direction','above a gap.'],['Shoot through cover','from a safe ledge.'],['Heal between fights','and radiate light.']]):
- x=34+278*(i%2);y=145+129*(i//2)
- box(x,y,266,119,panel);box(x,y,4,119,colors[i]);pic(i,x+9,y+10,99)
- label(x+116,y+42,rows[i*6][0],19,colors[i],'b')
- for j,l in enumerate(lines):label(x+116,y+67+17*j,l,10.5)
-box(34,403,544,61,panel)
-label(48,439,'Default',18,white,'b')
-label(161,428,'Keep the original miner, movement, health and pickaxe.',11)
-label(161,447,'Every weapon comes from the regular pool.',11,muted)
-label(34,504,'Chest odds for the four specialist classes',18,white,'b')
-box(34,523,408,11,muted);box(442,523,136,11,gold)
-label(34,556,'75% regular weapons',12,muted,'b');label(406,556,'25% class weapons',12,gold,'b')
-label(34,583,'Tiers 1 and 3 each offer two class weapons at 12.5% apiece.',11)
-label(34,602,'Tier 2 offers two primary weapons and one belt explosive at 1 in 12 each.',11)
-label(34,621,'Gold chests always give gold. Class gear stays visible during the tally.',11)
-for i,(a,b) in enumerate([('Keyboard','A / D to cycle, Space to confirm, Esc to go back.'),('DualSense','Left / right to cycle, Cross to confirm, Circle to go back.'),('Shared input','Choose each miner in turn. Both can use the same class.')]):
- label(34,661+i*25,a,11,gold,'b');label(159,661+i*25,b,11)
-label(34,736,'Launcher options include health bars and two fullscreen modes that preserve 16:9.',10,muted)
-label(34,770,'If the controller moves the mouse, exit Steam before launching.',10,muted)
+label(34,86,'Choose your miner',34,white,'b')
+label(35,114,'Ready up, then cycle with A / D or the left stick. Confirm with Space or Cross.',11)
+for i,role in enumerate([0,1,2,3,5,6]):
+ x=34+i%2*278;y=136+i//2*102
+ box(x,y,266,93,panel);pic(role,x+6,y+6,81)
+ label(x+95,y+40,['Heavy','Scout','Sniper','Cleric','Junker','Wildcard'][i],16,(colors+['#ffac68','#ff75ad'])[i],'b')
+ label(x+95,y+63,['Armor and mining','Mobility and air jumps','Precise piercing shots','Healing and light rings','Explosives specialist','Unusual projectile paths'][i],10)
+label(34,466,'Default',16,gold,'b');label(120,465,'Original stats and regular loot, including the three new weapons.',10)
+label(34,510,'New in the regular pool',20,white,'b')
+for j,i in enumerate([48,49,50]):
+ a=rows[i];y=529+j*63
+ box(34,y,544,58,panel);icon(i,42,y-2,60)
+ label(115,y+23,'Épée' if i==50 else a[3],13,gold,'b')
+ label(235,y+23,'TIER '+a[1]+'    /    '+('BELT' if i==48 else 'PRIMARY')+'    /    '+a[7]+' USES',10,muted,'m')
+ label(115,y+42,a[9],10)
+label(34,735,'R2 or left-click fires your primary. R1 or right-click uses your belt item.',10)
+label(34,769,'A Taser reaches six tiles. Sparks mark a stunned player. Walls block all three attacks.',9,muted)
 c.showPage()
-bio=[
-['150 HP and a slower stride. Your pickaxe deals 40%','more damage to blocks and players. Armor returns a','quarter of nonlethal HP loss, rounded down.'],
-['Press jump again for half the usual upward speed.','Land and wait until five seconds have passed','since the last air jump. A blue chevron marks recharge.'],
-['Take the high ground. Twin Sight and Split Lens pass','through walls without damaging them. Aim at the','tunnel behind the wall to catch a retreating miner.'],
-['Self-healing adds 39 HP every five seconds on average,','up 30% from v4. Dawn Pulse and Supernova send rings','of golden shots through walls in every direction.']]
-belt=['A wide blast deals up to 70 damage to terrain and 35 to miners.','Fast, straight throws stick after a short delay and explode in a small area.','Throw once. Press again to detonate, even in flight. Swapping it out cancels it.','A short fuse leads to a blast with double damage against players.']
-for i in range(4):
- col=colors[i];page(i+2,col);pic(i,410,49,154)
- label(34,94,rows[6*i][0],35,col,'b')
- for j,t in enumerate(bio[i]):label(35,128+j*17,t,10.7,white,'r',368)
- label(34,203,'PRIMARY WEAPONS',10,col,'m')
- label(325,203,'SHOTS     SPREAD    DELAY    CLIP',10,muted,'m')
- for k in range(3):
-  y=217+132*k
-  box(34,y,544,122,panel);box(34,y,4,122,col)
-  label(49,y+19,'TIER %d'%(k+1),9,col,'m')
-  for j in range(2):
-   a=rows[i*6+2*k+j]; yy=y+41+46*j
-   label(49,yy,a[3],12,white,'b')
-   label(49,yy+16,a[9],9.4,muted,'r',500)
-   for l,n in enumerate([a[4],'360°' if a[5]=='180' else '±'+a[5]+'°',a[6],a[7]]):label([333,388,454,507][l],yy,n,10,white,'m')
-   for angle in (range(0,360,30) if a[5]=='180' else [-int(a[5]),0,int(a[5])]):
-    t=math.radians(angle)
-    c.setStrokeColor(HexColor(col));c.setLineWidth(1);c.line(552,795-yy,552+12*math.cos(t),795-yy+12*math.sin(t))
- a=rows[24+i]
- box(34,617,544,98,panel);box(34,617,4,98,col)
- label(49,637,'TIER 2   /   BELT EXPLOSIVE',9,col,'m')
- label(49,661,a[3],14,white,'b');label(410,661,a[7]+' THROW'+('S' if a[7]!='1' else ''),11,col,'m')
- label(49,682,belt[i],10,white,'r',510)
- label(49,701,'Use R1 or right-click. Picking up a new belt item replaces the previous one.',9,muted)
- label(34,736,'Shots per trigger pull   /   Spread around aim   /   Delay in ticks   /   Clip capacity',9,muted)
- label(34,770,['Bore Charge deals up to 90 damage to blocks and 17 to miners.','Save the second jump to recover after a knockback.','The Sticky Bomb has one charge per pickup.','The rings contain 16 rays for Dawn Pulse and 32 for Supernova.'][i],10,col)
+bios=[
+['150 HP. Your pickaxe hits 40% harder.','Armor restores a quarter of nonlethal HP loss, rounded down.'],
+['Jump again in midair for 30% more upward speed than v6.','Land and let five seconds pass between air jumps.','A blue chevron flashes when the cooldown ends.'],
+['Twin Sight and Split Lens pass through walls.','Line up the far end of a tunnel and fire through cover.'],
+['Recover 39 bonus HP every five seconds on average.','Dawn Pulse and Supernova fire rings of light through walls.'],
+['85 HP. Take 20% less blast damage.','Belt drops are 50% more likely than for the first four classes.','Both special belt items can appear in any tier.'],
+['Your chests use an exclusive pool. Each tier offers three','primaries and one belt, each with a 25% chance.','All three belt effects reach nine tiles, even through walls.']]
+for j,role in enumerate([0,1,2,3,5,6]):
+ col=(colors+['#ffac68','#ff75ad'])[j];page(j+2,col)
+ ids=list(range(j*6,j*6+6))+[24+j] if j<4 else list(range(28,36)) if j==4 else [36,37,38,45,39,40,41,46,42,43,44,47]
+ pic(role,423,45,143);label(34,95,rows[ids[0]][0],34,col,'b')
+ for q,line in enumerate(bios[j]):label(35,125+q*16,line,10.3,white,'r',380)
+ label(35,199,'TIER    /    SLOT',9,col,'m');label(170,199,'WEAPON',9,col,'m');label(451,199,'DELAY     USES',9,col,'m')
+ step=528//len(ids)
+ for q,i in enumerate(ids):
+  a=rows[i];y=210+q*step
+  box(34,y,544,step-3,panel if q%2==0 else '#101e2e')
+  belt=24<=i<28 or i in [34,35,45,46,47]
+  label(44,y+step//2+2,a[1].upper()+' / '+('BELT' if belt else 'MAIN'),9,col,'m')
+  icon(i,107,y+step//2-29,54)
+  label(170,y+step//2-5,a[3],11.5,white,'b')
+  label(170,y+step//2+11,a[9],9,muted,'r',400)
+  label(460,y+step//2-5,a[6],10,white,'m');label(520,y+step//2-5,a[7],10,white,'m')
+ label(34,769,('Class loot 25% per chest. Tier 2 splits that chance evenly across three items.' if j<4 else 'Belt odds by tier are 40.9%, 44.6% and 28.1%, including regular belts.' if j==4 else 'All miners start with a pickaxe. Gold chests still award gold.'),9,muted)
+ label(34,742,'Delay is measured in game ticks. There are 60 ticks per second.',8,muted)
  c.showPage()
 c.save()
