@@ -25,10 +25,10 @@ namespace FarseerPhysics {
  public enum Special {Normal,Terrain,Players}
  public struct Ammo { public short damage,explosionRange,explosionPower,life,frame_duration; public bool gravity_effect; public Special special; public string texFileName; }
  public class FuseTimer {public int _time=1;public bool repeat=true;public Action on_expire;}
- public class Launcher {public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
+ public class Launcher {public float angle;public WeaponData data;public int shootsInClip=1; public void Blast(){throw new Exception("disposed charge exploded");}}
  public struct WeaponData {
  public Ammo ammo;
- public static WeaponData TNT,Bomb,Shuriken;
+ public static WeaponData TNT,Bomb,Shuriken,Rockets;
  public static List<WeaponData> allWeapons=new List<WeaponData>{new WeaponData{name="Base"}};
  public string name; public int manyshot,accuracyDeg,rec_time,clipCapacity; public float exitSpeed;
  public static WeaponData Flintlock,Face,SuperShot,Mega,Rampage,Rocket4,Ghost,Spectre,Ricochet,Mini,BoomStick,GlockParty,Spread,Gauss,Assault,Photon,Mirrow;
@@ -85,7 +85,7 @@ class Game {
  Check(g._screens.Count==2 && Globals.SpriteBatch.Text.Contains("PLAYER 5"));
  g.Step(2097152);g.Step(4096);g.Step();
  var roles=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
- Check(roles[0]==1 && roles[1]==0 && roles[4]==3 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).Timer==180);
+ Check(roles[0]==1 && roles[1]==0 && roles[4]==4 && g._screens.Count==1 && ((LobbyScreen)g._screens[0]).Timer==180);
  g._screens[0]=new VictoryScreen();Globals.ready[0]=false;g.Step();
  Globals.ready[0]=true;g.Step();Check(g._screens.Count==2);g.Step(32);
  for(int i=0;i<8;i++) roles[i]=i%4;
@@ -103,6 +103,24 @@ class Game {
  Check(personal.Count==(tier==1?3:2));
  }}
  Check(seen.Count==28);
+ var heavy=Globals.players[0];Check(Host.MaxHP(heavy)==150);
+ var normal=Globals.players[2];roles[2]=4;
+ normal.player_acc_x=3;Host.Player(normal);Check(normal.player_acc_x==3 && Host.MaxHP(normal)==100);
+ for(int tier=0;tier<3;tier++)for(int j=0;j<12;j++)Check(Host.Roll(4,tier,j)==-1);
+ var pick=new WeaponData{ammo=new Ammo{damage=5}};
+ Check(((WeaponData)Host.Pick(pick,heavy)).ammo.damage==7 && ((WeaponData)Host.Pick(pick,normal)).ammo.damage==5);
+ var guns=(object[])typeof(Host).GetField("guns",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static).GetValue(null);
+ foreach(int idx in new[]{13,15,20,23}){
+    var test=new Launcher{data=(WeaponData)guns[idx],angle=.2f};
+    Check((int)test.data.ammo.special==3 && Host.Terrain(10,test)==0);
+    if(idx>=20){
+        int rays=idx==20?16:32;
+        Check(test.data.manyshot==rays);
+        for(int j=1;j<=rays;j++)Check(Math.Abs(Host.Direction(0,test,j)-(.2+2*Math.PI*(j-1)/rays))<.00001);
+    }
+ }
+ Check(Host.Terrain(34,new Launcher{data=(WeaponData)guns[1]})==90);
+ roles[2]=2;
  var w=new Launcher{data=new WeaponData{name="Sticky Bomb"}};
  var timer=new FuseTimer();
  Check(!Host.Trigger(w));Host.Fuse(w,timer);w.shootsInClip--;
@@ -120,13 +138,18 @@ class Game {
  Check(Host.Jump(p,true,g,btn,g));
  Check(Host.Jump(p,false,g,btn,g));
  Check(g.LinearVelocity.X==5 && g.LinearVelocity.Y==0);
+ Check(p.player_jump_impulse==60);Check(Host.Jump(p,true,g,btn,g) && p.player_jump_impulse==120);for(int j=0;j<299;j++)Host.Advance(p);
  Check(!Host.Jump(p,false,g,btn,g));
+ Host.Advance(p);
  Check(!Host.Jump(Globals.players[0],false,g,btn,g));
  }
  g.selected_index=3;
  Host.Tick(g,null);Globals.players[0]._hp=60;Host.Tick(g,null);Check(Globals.players[0]._hp==65);
  for(int k=0;k<60;k++) Host.Tick(g,null);
- Check(Globals.players[3]._hp==86);
+ Check(Globals.players[3]._hp==87);
+ Globals.players[3]._hp=10;
+ for(int k=0;k<300;k++) Host.Tick(g,null);
+ Check(Globals.players[3]._hp==49);
  Console.WriteLine("PASS");
  }
 }

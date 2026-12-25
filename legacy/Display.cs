@@ -22,7 +22,7 @@ internal static class Display
         Application.EnableVisualStyles();
         using(var f=new Form())
         {
-            f.Text="Miner Warfare Legacy  |  Class Pack 4";
+            f.Text="Miner Warfare Legacy  |  Class Pack 5";
             f.StartPosition=FormStartPosition.CenterScreen;
             f.FormBorderStyle=FormBorderStyle.FixedDialog;
             f.MaximizeBox=false;
@@ -63,7 +63,7 @@ internal static class Display
         var handle=(IntPtr)window.GetType().GetProperty("Handle").GetValue(window,null);
         var form=Control.FromHandle(handle) as Form;
         if(form==null)throw new InvalidOperationException("XNA window unavailable");
-        form.Text="Miner Warfare Legacy | Class Pack 4";
+        form.Text="Miner Warfare Legacy | Class Pack 5";
         var g=game.GetType().GetField("_graphics",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Instance).GetValue(game);
         var full=g.GetType().GetProperty("IsFullScreen");
         if(mode=="1" && !(bool)full.GetValue(g,null))

@@ -1,7 +1,7 @@
 Heavy,1,BoomStick,Quarry Breaker,10,12,26,16,51,A broad shotgun blast for clearing a doorway.
-Heavy,1,Assault,Rivet Driver,4,5,19,25,73,Four clustered rounds hold a straight tunnel.
+Heavy,1,Rockets,Bore Charge,1,0,35,9,48,Crack rock with a low-damage impact blast.
 Heavy,2,Mini,Iron Rain,4,9,11,45,74,Sweep a moving target with sustained fire.
-Heavy,2,SuperShot,Fault Line,20,6,37,12,56,Concentrate a dense blast down a narrow shaft.
+Heavy,2,Rockets,Blast Hammer,1,1,44,7,56,Fire a midrange rocket at a tunnel entrance.
 Heavy,3,Mega,Stampede,6,12,8,68,80,A heavy stream for pinning down a crowded lane.
 Heavy,3,Rocket4,Caldera,3,7,71,5,43,Launch a tight rocket fan and keep your distance.
 Scout,1,GlockParty,Quickstep,2,6,11,36,78,Fire short pairs while changing direction.
@@ -11,17 +11,17 @@ Scout,2,Ghost,Slipstream,1,2,10,28,78,A quick ghost round for shooting on the mo
 Scout,3,Rampage,Crosswind,8,23,10,50,72,Cover a landing zone with a rapid fan.
 Scout,3,Ricochet,Pinball,8,13,29,19,48,Bank a cluster of bouncing shots into tight spaces.
 Sniper,1,Flintlock,Plumb Line,1,0,13,35,87,An accurate single shot for long corridors.
-Sniper,1,Assault,Twin Sight,2,1,12,26,91,Land both shots by keeping the target centered.
+Sniper,1,Assault,Twin Sight,2,1,12,26,91,Pierce cover with a tight pair of shots.
 Sniper,2,Photon,Needlepoint,1,0,9,37,118,A narrow light beam for exposed targets.
-Sniper,2,Mirrow,Split Lens,2,2,20,22,75,Send two glass rounds along nearly parallel paths.
+Sniper,2,Mirrow,Split Lens,2,2,20,22,75,Fire two wall-piercing rounds with a wider spread.
 Sniper,3,Gauss,Longshot,1,0,53,5,123,Make each of five high-speed Gauss shots count.
 Sniper,3,Spectre,Night Watch,1,0,51,8,36,Send a slow spectral shot into a predictable route.
 Cleric,1,Face,Votive,1,3,14,17,76,A steady flare shot for midrange duels.
 Cleric,1,GlockParty,Chorus,3,10,17,29,69,Three spreading rounds guard a short approach.
-Cleric,2,Photon,Sunbeam,2,3,18,24,104,Paired beams punish targets crossing open ground.
+Cleric,2,Photon,Dawn Pulse,16,180,38,9,55,Send 16 golden rays through nearby walls.
 Cleric,2,Mirrow,Chapel Bell,3,9,27,17,64,A fan of glass rounds covers a tunnel mouth.
 Cleric,3,Ricochet,Cathedral,14,14,49,14,45,Bouncing shards fill a room after a single shot.
-Cleric,3,Rampage,Jubilee,11,27,15,48,64,A wide volley protects a retreat while you heal.
+Cleric,3,Photon,Supernova,32,180,50,8,72,Fill a wider circle with 32 piercing rays.
 Heavy,2,TNT,Seam Splitter,1,0,42,3,26,Clear blocks with a broad blast and low player damage.
 Scout,2,Shuriken,Throwing Knives,1,0,14,6,65,Throw straight sticky blades with small delayed blasts.
 Sniper,2,Bomb,Sticky Bomb,1,0,0,1,29,Press once to throw and again to detonate.

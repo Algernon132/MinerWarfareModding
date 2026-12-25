@@ -32,7 +32,7 @@ public static class Host
     }
     public static void Start(object game)
     {
-        Log("Legacy 4 game constructor "+game.GetType().FullName);
+        Log("Legacy 5 game constructor "+game.GetType().FullName);
         AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){Log("Unhandled "+e.ExceptionObject);};
         mod.Start(game);
         picks=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
@@ -42,9 +42,9 @@ public static class Host
     {
             guns = new object[] {
                 Gun("BoomStick", "Quarry Breaker", 10, 12, 26, 16, 51),
-                Gun("Assault", "Rivet Driver", 4, 5, 19, 25, 73),
+                Gun("Rockets", "Bore Charge", 1, 0, 35, 9, 48),
                 Gun("Mini", "Iron Rain", 4, 9, 11, 45, 74),
-                Gun("SuperShot", "Fault Line", 20, 6, 37, 12, 56),
+                Gun("Rockets", "Blast Hammer", 1, 1, 44, 7, 56),
                 Gun("Mega", "Stampede", 6, 12, 8, 68, 80),
                 Gun("Rocket4", "Caldera", 3, 7, 71, 5, 43),
                 Gun("GlockParty", "Quickstep", 2, 6, 11, 36, 78),
@@ -61,10 +61,10 @@ public static class Host
                 Gun("Spectre", "Night Watch", 1, 0, 51, 8, 36),
                 Gun("Face", "Votive", 1, 3, 14, 17, 76),
                 Gun("GlockParty", "Chorus", 3, 10, 17, 29, 69),
-                Gun("Photon", "Sunbeam", 2, 3, 18, 24, 104),
+                Gun("Photon", "Dawn Pulse", 16, 180, 38, 9, 55),
                 Gun("Mirrow", "Chapel Bell", 3, 9, 27, 17, 64),
                 Gun("Ricochet", "Cathedral", 14, 14, 49, 14, 45),
-                Gun("Rampage", "Jubilee", 11, 27, 15, 48, 64),
+                Gun("Photon", "Supernova", 32, 180, 50, 8, 72),
                 Explosive("TNT","Seam Splitter",3,26,42,35,9,6,66,1),
                 Explosive("Shuriken","Throwing Knives",6,65,14,32,3,4,56,5),
                 Explosive("Bomb","Sticky Bomb",1,29,0,155,7,18,30000,5),
@@ -133,7 +133,35 @@ public static class Host
         Fields.Set(gun,"rec_time",delay);
         Fields.Set(gun,"clipCapacity",capacity);
         Fields.Set(gun,"exitSpeed",speed);
+        bool light=name=="Dawn Pulse" || name=="Supernova";
+        if(light || name=="Twin Sight" || name=="Split Lens" || source=="Rockets"){
+            object ammo=Fields.Get<object>(gun,"ammo");
+            bool bore=name=="Bore Charge";
+            int kind=source=="Rockets"?(bore?1:0):3;
+            Fields.Set(ammo,"special",Enum.ToObject(Fields.Get<object>(ammo,"special").GetType(),kind));
+            if(source=="Rockets"){
+                Fields.Set(ammo,"damage",(short)(bore?17:53));
+                Fields.Set(ammo,"explosionRange",(short)(bore?4:5));
+                Fields.Set(ammo,"explosionPower",(short)(bore?3:8));
+            }else{
+                Fields.Set(ammo,"damage",(short)(light?(shots==16?9:13):(name=="Twin Sight"?10:16)));
+                Fields.Set(ammo,"life",(short)(light?(shots==16?24:35):65));
+            }
+            Fields.Set(gun,"ammo",ammo);
+        }
         return gun;
+    }
+    public static short Terrain(short stock,object weapon){
+        string n=Fields.Get<string>(Fields.Get<object>(weapon,"data"),"name");
+        if(n=="Bore Charge")return 90;
+        if(n=="Dawn Pulse" || n=="Supernova" || n=="Twin Sight" || n=="Split Lens")return 0;
+        return stock;
+    }
+    public static float Direction(float angle,object weapon,int remaining){
+        object d=Fields.Get<object>(weapon,"data");
+        string name=Fields.Get<string>(d,"name");
+        if(name!="Dawn Pulse" && name!="Supernova")return angle;
+        return Fields.Get<float>(weapon,"angle")+(float)(2*Math.PI*(remaining-1)/Fields.Get<int>(d,"manyshot"));
     }
     public static object Drop(object stock,object player,int tier)
     {
@@ -163,21 +191,37 @@ public static class Host
         int index=Fields.Get<int>(player,"index");
         foreach(var key in new System.Collections.Generic.List<object>(armed.Keys))
             if(Fields.Get<int>(Fields.Get<object>(key,"player"),"index")==index)armed.Remove(key);
-        mod.PlayerCreated(player);
+        ResetAir(player);mod.PlayerCreated(player);
     }
 
     public static int Roll(int role,int tier,int roll)
     {
+        if(role==4)return -1;
         if(tier==1 && roll==2)return 24+role;
         return roll<2 ? role*6+tier*2+roll : -1;
     }
+    public static int MaxHP(object player){return picks[Fields.Get<int>(player,"index")]==0?150:100;}
+    public static object Pick(object gun,object player){
+        if(MaxHP(player)==150){
+            var ammo=Fields.Get<object>(gun,"ammo");
+            Fields.Set(ammo,"damage",(short)7);
+            Fields.Set(gun,"ammo",ammo);
+        }
+        return gun;
+    }
+    public static void ScoreGear(int slot,object center){mod.DrawGear(picks[slot],center,2);}
+    static readonly int[] cooldown=new int[8];
+    public static void Advance(object player){
+        int i=Fields.Get<int>(player,"index");
+        if(cooldown[i]>0)cooldown[i]--;
+    }
     static readonly bool[] used=new bool[8];
-    public static void ResetAir(object player){used[Fields.Get<int>(player,"index")]=false;}
+    public static void ResetAir(object player){int i=Fields.Get<int>(player,"index");used[i]=false;cooldown[i]=0;}
     public static bool Jump(object player,bool ground,object input,int button,object body)
     {
         int slot=Fields.Get<int>(player,"index");
-        if(ground){used[slot]=false;return true;}
-        if(picks[slot]!=1 || used[slot])return false;
+        if(ground){used[slot]=false;if(picks[slot]==1)Fields.Set(player,"player_jump_impulse",120f);return true;}
+        if(picks[slot]!=1 || used[slot] || cooldown[slot]>0)return false;
         var method=input.GetType().GetMethod("IsNewButtonPress",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
         Func<int,bool> pressed=key=>(bool)method.Invoke(input,new[]{Enum.ToObject(method.GetParameters()[0].ParameterType,key)});
         if(!pressed(button) && !(button==4096 && pressed(8388608)))return false;
@@ -185,7 +229,8 @@ public static class Host
         object v=velocity.GetValue(body,null);
         Fields.Set(v,"Y",0f);
         velocity.SetValue(body,v,null);
-        used[slot]=true;
+        Fields.Set(player,"player_jump_impulse",60f);
+        cooldown[slot]=300;used[slot]=true;
         return true;
     }
     public static void Gear(object player,object center)

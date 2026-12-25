@@ -79,6 +79,56 @@ class Patch
             Tail(game.Methods.Single(m => m.Name == "Update"), "Tick", true);
             Tail(game.Methods.Single(m => m.Name == "Draw"), "Frame", true);
             var player = module.GetType("FarseerPhysics.Player");
+            foreach(var m in player.Methods.Where(v=>v.Name=="set_hp" || v.Name=="Update" || v.Name=="respawn")){
+                var b=m.Body.GetILProcessor();
+                var cap=m.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldc_I4_S && (sbyte)i.Operand==100);
+                cap.OpCode=OpCodes.Ldarg_0;cap.Operand=null;
+                b.InsertAfter(cap,b.Create(OpCodes.Call,Hook(module,"MaxHP")));
+                if(m.Name=="Update"){
+                    var start=m.Body.Instructions.First();
+                    b.InsertBefore(start,b.Create(OpCodes.Ldarg_0));
+                    b.InsertBefore(start,b.Create(OpCodes.Call,Hook(module,"Advance")));
+                }
+            }
+            var ctor=player.Methods.Single(m=>m.Name==".ctor" && m.Parameters.Count==3);
+            var pick=ctor.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldsfld && ((FieldReference)i.Operand).Name=="MinePick");
+            var pt=((FieldReference)pick.Operand).FieldType;
+            var builder=ctor.Body.GetILProcessor();
+            var target=pick.Next;
+            builder.InsertBefore(target,builder.Create(OpCodes.Box,pt));
+            builder.InsertBefore(target,builder.Create(OpCodes.Ldarg_0));
+            builder.InsertBefore(target,builder.Create(OpCodes.Call,Hook(module,"Pick")));
+            builder.InsertBefore(target,builder.Create(OpCodes.Unbox_Any,pt));
+            foreach(var m in weapon.Methods.Where(v=>v.Name=="apply_explosion" || v.Name=="update_bullets")){
+                var b=m.Body.GetILProcessor();
+                foreach(var x in m.Body.Instructions.Where(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_damage_to_terrain").ToArray()){
+                    var n=x.Next;
+                    b.InsertBefore(n,b.Create(OpCodes.Ldarg_0));
+                    b.InsertBefore(n,b.Create(OpCodes.Call,Hook(module,"Terrain")));
+                }
+                foreach(var x in m.Body.Instructions.Where(i=>i.OpCode.OperandType==OperandType.ShortInlineBrTarget))
+                    x.OpCode=(OpCode)typeof(OpCodes).GetFields().Single(f=>f.FieldType==typeof(OpCode) && ((OpCode)f.GetValue(null)).Name==x.OpCode.Name.Substring(0,x.OpCode.Name.Length-2)).GetValue(null);
+            }
+            var shot=weapon.Methods.Single(m=>m.Name=="shoot");
+            var fire=shot.Body.GetILProcessor();
+            var angle=shot.Body.Instructions.First(i=>i.OpCode==OpCodes.Stloc_1);
+            fire.InsertBefore(angle,fire.Create(OpCodes.Ldarg_0));
+            fire.InsertBefore(angle,fire.Create(OpCodes.Ldloc_0));
+            fire.InsertBefore(angle,fire.Create(OpCodes.Call,Hook(module,"Direction")));
+            var score=module.GetType("FarseerPhysics.SamplesFramework.ScoreScreen").Methods.Single(m=>m.Name=="Draw");
+            var sb=score.Body.GetILProcessor();
+            var endDraw=score.Body.Instructions.Single(i=>i.Offset==493);
+            var units=module.GetType("FarseerPhysics.SamplesFramework.ConvertUnits").Methods.Single(m=>m.Name=="ToIntDisplayUnits");
+            // Query the animated entity after drawing so split players follow their own gold column.
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Ldloc_0));
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Ldarg_0));
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Ldfld,module.GetType("FarseerPhysics.SamplesFramework.ScoreScreen").Fields.Single(f=>f.Name=="_chars")));
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Ldloc_0));
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Ldelem_Ref));
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Callvirt,module.GetType("FarseerPhysics.Entity").Methods.Single(m=>m.Name=="get_position")));
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Call,units));
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Box,units.ReturnType));
+            sb.InsertBefore(endDraw,sb.Create(OpCodes.Call,Hook(module,"ScoreGear")));
             Tail(player.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 3), "Player", false);
 
             Tail(player.Methods.Single(m=>m.Name=="respawn"),"ResetAir",false);
