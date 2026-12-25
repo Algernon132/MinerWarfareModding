@@ -6,7 +6,11 @@ static class Fields
 {
     static FieldInfo Find(object obj,string name)
     {
-        return obj.GetType().GetField(name,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
+        for(Type t=obj.GetType();t!=null;t=t.BaseType){
+            var field=t.GetField(name,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly);
+            if(field!=null)return field;
+        }
+        throw new MissingFieldException(obj.GetType().FullName,name);
     }
     public static T Get<T>(object obj,string name){return (T)Find(obj,name).GetValue(obj);}
     public static void Set(object obj,string name,object value){Find(obj,name).SetValue(obj,value);}
@@ -28,7 +32,8 @@ public static class Host
     }
     public static void Start(object game)
     {
-        Log("2012 Class Pack");
+        Log("Legacy 2 game constructor "+game.GetType().FullName);
+        AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){Log("Unhandled "+e.ExceptionObject);};
         mod.Start(game);
         picks=(int[])AppDomain.CurrentDomain.GetData("MW.Classes");
         data=game.GetType().Assembly.GetType("FarseerPhysics.WeaponData",true);
@@ -62,14 +67,24 @@ public static class Host
     public static object Drop(object stock,object player)
     {
         if(guns==null)return stock;
-        return guns[2*picks[Fields.Get<int>(player,"index")]+rng.Next(2)];
+        int slot=Fields.Get<int>(player,"index");
+        var gun=guns[2*picks[slot]+rng.Next(2)];
+        Log("P"+(slot+1)+" picked up "+Fields.Get<string>(gun,"name"));
+        return gun;
     }
     static bool tried;
     public static void Tick(object game,object time)
     {
-        if(!tried){tried=true;try{Init();}catch(Exception e){Log(e.ToString());}}
+        if(!tried){tried=true;
+            Log("First update");
+            try{Display.Apply(game);}catch(Exception e){Log("Display failure "+e);}
+            try{Init();}catch(Exception e){Log(e.ToString());}}
         mod.AfterUpdate(game,time);
     }
-    public static void Frame(object game,object time){mod.AfterDraw(game,time);}
+    static bool drawn;
+    public static void Frame(object game,object time){
+        if(!drawn){drawn=true;Log("First draw");}
+        mod.AfterDraw(game,time);
+    }
     public static void Player(object player){mod.PlayerCreated(player);}
 }
