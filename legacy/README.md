@@ -2,7 +2,9 @@
 
 This branch's legacy directory targets the ModDB MW1.0.5 installer only. It uses the original 2012 game and content, with no Steam, ClickOnce, or external Mods folder. The upstream Steam project on main remains separate.
 
-Launch MinerWarfare-Legacy.exe on Windows with .NET Framework 4.x and the Microsoft XNA Framework 4.0 runtime installed. Each launch extracts a private run directory in %LOCALAPPDATA%\MinerWarfareLegacy, waits for the game to exit and removes that directory after a normal run. Legacy.log stays in the parent folder. Settings or files created in the temporary game directory will not persist. The --extract switch keeps a fresh run directory for troubleshooting without launching the game.
+Launch MinerWarfare-Legacy-v2.exe on Windows with .NET Framework 4.x and the Microsoft XNA Framework 4.0 runtime installed. Each launch extracts a private run directory in %LOCALAPPDATA%\MinerWarfareLegacy, waits for the game to exit and removes that directory after a normal run. Legacy.log stays in the parent folder. Settings or files created in the temporary game directory will not persist. The --extract switch keeps a fresh run directory for troubleshooting without launching the game.
+
+Choose Windowed, Fullscreen or Borderless windowed at launch, then Play. Display.txt remembers the selection under %LOCALAPPDATA%\MinerWarfareLegacy. Borderless uses the monitor bounds with the original game resolution. Reopen the launcher to change modes or use Open log. The log records launcher and game startup, display mode, screen changes, readiness, picker events, class assignments, drops and errors. Look for StartScreen or VictoryScreen with lobby=True. These are LobbyScreen subclasses with private fields on the base class.
 
 Ready up in the regular lobby. Cycle with A/D or the left stick, confirm with Space or controller A, and return with Esc or B. Pick twice for a split input. Heavy, Scout, Sniper and Cleric use the class pack's pairs of weapons. Gold pickups remain on the original branch. The legacy lobby has no Steam costume picker.
 
@@ -14,12 +16,12 @@ Work in an empty scratch directory. Use the legacy sources only. Supply your own
 2. Run these commands with the compiler and Python on PATH and Mono.Cecil.dll beside the sources. Patch.exe only accepts the original game hash and rewrites the scratch copy.
 
 ```bat
-csc /target:library /out:LegacyClasses.dll /reference:"payload\Miner Warfare.exe" Classes.cs Host.cs
+csc /target:library /out:LegacyClasses.dll /reference:"payload\Miner Warfare.exe" Classes.cs Host.cs Display.cs /r:System.Drawing.dll /r:System.Windows.Forms.dll
 csc /out:Patch.exe /reference:LegacyClasses.dll /reference:Mono.Cecil.dll Patch.cs
 Patch.exe payload
 copy LegacyClasses.dll payload\
 python pack.py payload
-csc /platform:x86 /target:winexe /win32icon:payload\Game.ico /resource:game.gz,game.gz /out:MinerWarfare-Legacy.exe Launch.cs
+csc /platform:x86 /target:winexe /win32icon:payload\Game.ico /resource:game.gz,game.gz /out:MinerWarfare-Legacy-v2.exe Launch.cs Display.cs /r:System.Drawing.dll /r:System.Windows.Forms.dll
 ```
 
 Compile Test.cs separately as Miner Warfare.exe in a test directory with a reference to LegacyClasses.dll and that DLL alongside it. It uses simulated lobby, player, and graphics types. Real XNA rendering, audio and input require testing on Windows.
